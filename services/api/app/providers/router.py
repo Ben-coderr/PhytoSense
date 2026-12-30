@@ -114,7 +114,10 @@ class ProviderRouter:
                 slot.breaker.on_failure(retry_after=err.retry_after or 60.0)
                 slot.record(False, latency_ms)
                 errors.append((p.name, f"429 RateLimited (retry_after={err.retry_after})"))
-                logger.warning("Provider RATE LIMITED: %s for %s", p.name, self.capability)
+                logger.warning(
+                    "Provider RATE LIMITED: %s for %s (retry_after=%s)",
+                    p.name, self.capability, err.retry_after,
+                )
 
             except (asyncio.TimeoutError, httpx.HTTPError, ProviderError, Exception) as err:
                 latency_ms = (time.monotonic() - start_time) * 1000.0
@@ -122,6 +125,12 @@ class ProviderRouter:
                 slot.record(False, latency_ms)
                 err_type = type(err).__name__
                 errors.append((p.name, f"{err_type}: {str(err)}"))
-                logger.warning("Provider FAILED: %s (%s) for %s", p.name, err_type, self.capability)
+                # Include the message: "Provider FAILED: gemini (ProviderError)"
+                # on its own says nothing about what went wrong, which made a
+                # misconfigured model indistinguishable from an outage.
+                logger.warning(
+                    "Provider FAILED: %s (%s) for %s -- %s",
+                    p.name, err_type, self.capability, str(err)[:300],
+                )
 
         raise AllProvidersFailed(errors)

@@ -21,8 +21,41 @@ from ..providers.registry import llm_router
 logger = logging.getLogger("phytosense.research")
 
 
+def _unavailable_reason(err: "AllProvidersFailed") -> tuple[str, bool]:
+    """
+    Why research could not run, and whether a key is what is missing.
+
+    Saying "needs an API key" when a key is configured and the model was merely
+    busy sends the user hunting for a configuration problem that is not there.
+    """
+    configured = [name for name, _ in (getattr(err, "errors", None) or [])]
+    detail = "; ".join(f"{name}: {msg[:120]}" for name, msg in (getattr(err, "errors", None) or []))
+
+    if not configured:
+        return (
+            "Deep research needs an AI provider (GEMINI_API_KEY, GROQ_API_KEY, "
+            "OPENROUTER_API_KEY or MISTRAL_API_KEY). No offline substitute "
+            "exists for literature compound extraction.",
+            True,
+        )
+    return (
+        "An AI provider is configured but none could answer right now. "
+        f"Tried {len(configured)}: {detail}. "
+        "Free tiers return 'high demand' under load -- try again shortly.",
+        False,
+    )
+
+
 class ResearchUnavailable(RuntimeError):
-    """No AI provider could supply the literature step."""
+    """
+    No AI provider could supply the literature step.
+
+    `requires_api_key` separates "nothing is configured" from "something is
+    configured but could not answer", because telling someone to add a key they
+    already have sends them after a problem that is not there.
+    """
+
+    requires_api_key: bool = True
 
 
 def _find_similar_local_plants(compounds: list[str], limit: int = 5) -> list[dict[str, Any]]:
@@ -58,11 +91,10 @@ async def conduct_deep_research(scientific_name: str) -> Dict[str, Any]:
             {"task": "research_compounds", "scientific_name": scientific_name}
         )
     except AllProvidersFailed as err:
-        raise ResearchUnavailable(
-            "Deep research needs an AI provider (GEMINI_API_KEY, GROQ_API_KEY, "
-            "OPENROUTER_API_KEY or MISTRAL_API_KEY). No offline substitute exists "
-            "for literature compound extraction."
-        ) from err
+        message, needs_key = _unavailable_reason(err)
+        unavailable = ResearchUnavailable(message)
+        unavailable.requires_api_key = needs_key
+        raise unavailable from err
 
     compounds: list[str] = step1.value or []
     top_matches = _find_similar_local_plants(compounds)
@@ -81,9 +113,12 @@ async def conduct_deep_research(scientific_name: str) -> Dict[str, Any]:
             {"task": "research_synthesis", "prompt": prompt, "scientific_name": scientific_name}
         )
     except AllProvidersFailed as err:
-        raise ResearchUnavailable(
-            "The AI provider became unavailable during synthesis."
-        ) from err
+        message, needs_key = _unavailable_reason(err)
+        unavailable = ResearchUnavailable(
+            f"The compounds were retrieved, but synthesis could not run. {message}"
+        )
+        unavailable.requires_api_key = needs_key
+        raise unavailable from err
 
     result: ResearchResponse = step3.value
     result.scientific_name = scientific_name

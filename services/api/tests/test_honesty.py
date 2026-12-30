@@ -362,3 +362,97 @@ def test_agronomy_factors_have_human_labels():
         for lang in ("fr", "en", "ar"):
             label = factor_label(key, lang)
             assert label and label != key
+
+
+# ---------------------------------------------------------------------------
+# Provider failure handling: a busy model is not a missing key
+# ---------------------------------------------------------------------------
+
+def test_gemini_call_applies_its_timeout(monkeypatch):
+    """
+    The SDK calls are synchronous. Called straight from `async def call` they
+    blocked the whole event loop, and `timeout_s` was stored but never applied,
+    so a hung request hung the entire API -- observed running over seven
+    minutes against a live key.
+
+    The elapsed time is measured inside the loop on purpose. A worker thread
+    cannot be killed, so the abandoned call runs to completion in the
+    background and `asyncio.run` waits for it at shutdown; what matters is that
+    the caller is released on time, not that the thread stops.
+    """
+    import asyncio
+    import time
+
+    from app.providers.base import RateLimited
+    from app.providers.llm.gemini import GeminiLLMProvider
+
+    provider = GeminiLLMProvider(api_key="test-key", timeout_s=0.3)
+
+    def _hang(_request):
+        time.sleep(5)  # far longer than timeout_s
+        return "should never be returned"
+
+    monkeypatch.setattr(provider, "_call_sync", _hang)
+
+    async def run_it():
+        started = time.monotonic()
+        with pytest.raises(RateLimited) as excinfo:
+            await provider.call({"task": "research_compounds", "scientific_name": "x"})
+        return time.monotonic() - started, str(excinfo.value)
+
+    elapsed, message = asyncio.run(run_it())
+
+    assert elapsed < 2.0, f"caller not released on time: took {elapsed:.1f}s"
+    assert "did not respond" in message.lower()
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "503 UNAVAILABLE. This model is currently experiencing high demand.",
+        "504 DEADLINE_EXCEEDED. Deadline expired before operation could complete.",
+        "The model is overloaded. Please try again later.",
+    ],
+)
+def test_transient_gemini_errors_are_retryable_not_hard_failures(monkeypatch, message):
+    """
+    Free tiers answer "high demand" under load. Treated as a plain failure it
+    opened the circuit breaker and took the provider out for everyone, so a
+    busy minute was indistinguishable from the feature being broken.
+    """
+    import asyncio
+
+    from app.providers.base import RateLimited
+    from app.providers.llm.gemini import GeminiLLMProvider
+
+    provider = GeminiLLMProvider(api_key="test-key", timeout_s=5.0)
+
+    def _boom(_request):
+        raise RuntimeError(message)
+
+    monkeypatch.setattr(provider, "_call_sync", _boom)
+
+    with pytest.raises(RateLimited):
+        asyncio.run(provider.call({"task": "research_compounds", "scientific_name": "x"}))
+
+
+def test_configured_but_failing_provider_does_not_claim_a_key_is_missing():
+    """
+    Telling someone to set GEMINI_API_KEY when they already have one sends them
+    after a configuration problem that is not there.
+    """
+    from app.providers.base import AllProvidersFailed
+    from app.services.research_service import _unavailable_reason
+
+    nothing_configured = AllProvidersFailed([])
+    message, needs_key = _unavailable_reason(nothing_configured)
+    assert needs_key is True
+    assert "GEMINI_API_KEY" in message
+
+    tried_and_failed = AllProvidersFailed(
+        [("gemini", "503 UNAVAILABLE: high demand"), ("groq", "403 blocked")]
+    )
+    message, needs_key = _unavailable_reason(tried_and_failed)
+    assert needs_key is False
+    assert "GEMINI_API_KEY" not in message
+    assert "gemini" in message

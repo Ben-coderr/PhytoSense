@@ -22,7 +22,9 @@ async def research_plant(req: ResearchRequest):
             detail={
                 "error": "research_unavailable",
                 "message": str(err),
-                "requires_api_key": True,
+                # False when a provider is configured and merely failed, so
+                # the client does not tell the user to add a key they have.
+                "requires_api_key": getattr(err, "requires_api_key", True),
             },
         ) from err
     except Exception as err:

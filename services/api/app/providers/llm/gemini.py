@@ -1,20 +1,35 @@
+import asyncio
 import logging
 import os
 from typing import Any, List, Optional
 from google import genai
 from google.genai import types
 
-from ..base import Provider, RateLimited, BadResponse, ProviderError
+from ..base import (
+    BadResponse,
+    CapabilityNotSupported,
+    Provider,
+    ProviderError,
+    RateLimited,
+)
 from ...domain.schemas import AIPredictionResponse, ResearchResponse
 
 logger = logging.getLogger("phytosense.llm.gemini")
 
-# Google's model IDs move fast and the public docs disagree between locales, so
-# this is not pinned to a guess. A wrong ID fails every call, and the router
-# would then fall through to the deterministic rulebase silently -- which looks
-# exactly like the model answering. `list_available_models` lets the deployment
-# check its own key, and `UnknownModel` makes the failure explicit.
-DEFAULT_MODEL = "gemini-2.5-flash"
+# Verified against a live key's own ListModels response, which is the only
+# authoritative source: Google's public docs disagree between locales.
+# gemini-2.5-flash is deprecated and auto-routes elsewhere, so it is a poor
+# default even though it still resolves. gemini-3.8-flash exists and is stable
+# but is a heavy reasoning model: it returned 504 DEADLINE_EXCEEDED on this
+# workload, where the lite model answers in under four seconds. Compound
+# extraction and literature synthesis are not reasoning-heavy, so the lite
+# model is the better fit as well as the faster one.
+#
+# A wrong ID fails every call while the router falls through to the
+# deterministic rulebase, which looks exactly like the model answering. So
+# `list_available_models` lets a deployment check its own key, and
+# `UnknownModel` names the alternatives instead of failing silently.
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 class UnknownModel(ProviderError):
@@ -31,6 +46,70 @@ class GeminiLLMProvider(Provider):
 
     async def call(self, request: Any) -> Any:
         """
+        Run the blocking SDK call off the event loop, under a real timeout,
+        and classify whatever it raises.
+
+        The classification lives here rather than around the SDK work so that
+        it covers every failure path and can be exercised without a network.
+        """
+        try:
+            return await asyncio.wait_for(
+                asyncio.to_thread(self._call_sync, request),
+                timeout=self.timeout_s,
+            )
+        except asyncio.TimeoutError as e:
+            # A stalled call is transient, not a broken configuration.
+            raise RateLimited(
+                retry_after=20.0,
+                message=(
+                    f"Gemini did not respond within {self.timeout_s:.0f}s "
+                    f"(model '{self.model}')"
+                ),
+            ) from e
+        except (CapabilityNotSupported, UnknownModel, RateLimited):
+            raise
+        except Exception as e:
+            raise self._classify(e) from e
+
+    def _classify(self, exc: Exception) -> ProviderError:
+        """Map an SDK exception onto the right provider error."""
+        message = str(exc)
+        lowered = message.lower()
+
+        # A wrong model ID is a configuration error, not an outage: report it
+        # with the IDs this key actually offers. Left unclassified, the router
+        # falls through to the deterministic rulebase, which looks exactly
+        # like the model having answered.
+        if "404" in message or "not found" in lowered:
+            available = self.list_available_models()
+            hint = (
+                f" Models available to this key: {', '.join(available[:12])}"
+                if available
+                else " Could not list the models available to this key."
+            )
+            return UnknownModel(f"Gemini rejected model '{self.model}'.{hint}")
+
+        if "429" in lowered or "quota" in lowered or "resource_exhausted" in lowered:
+            return RateLimited(retry_after=60.0, message="Gemini quota exhausted")
+
+        # "503 UNAVAILABLE: this model is currently experiencing high demand"
+        # is transient capacity, common on free tiers. Treated as a plain
+        # failure it opened the circuit breaker and took the provider out for
+        # everyone, so a busy minute looked like the feature being broken.
+        if any(
+            token in lowered
+            for token in ("503", "unavailable", "high demand", "overloaded",
+                          "deadline_exceeded", "504", "try again later")
+        ):
+            return RateLimited(
+                retry_after=20.0,
+                message=f"Gemini temporarily unavailable: {message[:160]}",
+            )
+
+        return ProviderError(f"Gemini API failure: {message}")
+
+    def _call_sync(self, request: Any) -> Any:
+        """
         request should be a dict:
           {"task": "predict", "composition_tags": str, "composition_text": str}
           or
@@ -41,7 +120,10 @@ class GeminiLLMProvider(Provider):
         if not self.api_key:
             raise ProviderError("GEMINI_API_KEY is not configured")
 
-        client = genai.Client(api_key=self.api_key)
+        client = genai.Client(
+            api_key=self.api_key,
+            http_options=types.HttpOptions(timeout=int(self.timeout_s * 1000)),
+        )
         task = request.get("task")
 
         try:
@@ -116,34 +198,18 @@ class GeminiLLMProvider(Provider):
             else:
                 raise BadResponse(f"Unknown task type: {task}")
 
-        except UnknownModel:
+        except Exception:
             raise
-        except Exception as e:
-            message = str(e)
-            # A wrong model ID is a configuration error, not a provider
-            # outage: report it with the IDs this key actually offers instead
-            # of letting it look like the service being down.
-            if "404" in message or "not found" in message.lower() or "NOT_FOUND" in message:
-                available = self.list_available_models()
-                hint = (
-                    f" Models available to this key: {', '.join(available[:12])}"
-                    if available
-                    else " Could not list the models available to this key."
-                )
-                raise UnknownModel(
-                    f"Gemini rejected model '{self.model}'.{hint}"
-                ) from e
-            err_str = str(e).lower()
-            if "429" in err_str or "quota" in err_str or "resource_exhausted" in err_str:
-                raise RateLimited(retry_after=60.0, message="Gemini quota exhausted") from e
-            raise ProviderError(f"Gemini API failure: {message}") from e
 
     def list_available_models(self) -> List[str]:
         """Model IDs this API key can use for text generation, newest first."""
         if not self.api_key:
             return []
         try:
-            client = genai.Client(api_key=self.api_key)
+            client = genai.Client(
+                api_key=self.api_key,
+                http_options=types.HttpOptions(timeout=int(self.timeout_s * 1000)),
+            )
             names = []
             for m in client.models.list():
                 actions = getattr(m, "supported_actions", None) or []

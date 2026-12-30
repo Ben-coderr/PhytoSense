@@ -92,6 +92,44 @@ def check_plantnet() -> None:
         report("Pl@ntNet", FAIL, f"could not reach the service: {e}")
 
 
+def check_groq() -> None:
+    key = os.getenv("GROQ_API_KEY")
+    if not is_valid_key(key):
+        report("Groq", SKIP, "no key set")
+        return
+
+    import httpx
+
+    try:
+        resp = httpx.get(
+            "https://api.groq.com/openai/v1/models",
+            headers={"Authorization": f"Bearer {key}"},
+            timeout=20.0,
+        )
+        if resp.status_code == 200:
+            ids = sorted(m["id"] for m in resp.json().get("data", []))
+            wanted = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+            if wanted in ids:
+                report("Groq", OK, f"model '{wanted}' is available")
+            else:
+                report("Groq", FAIL, f"model '{wanted}' is NOT available to this key")
+                print("         Set GROQ_MODEL in .env to one of:")
+                for m in ids[:10]:
+                    print(f"           {m}")
+        elif resp.status_code in (401,):
+            report("Groq", FAIL, "key rejected (HTTP 401)")
+        elif resp.status_code == 403:
+            # Groq answers 403 for a blocked network even with no key at all,
+            # so this says nothing about whether the key is valid.
+            report("Groq", FAIL,
+                   "HTTP 403 — Groq is refusing this network, not the key. "
+                   "Groq restricts some regions; the key may work elsewhere.")
+        else:
+            report("Groq", FAIL, f"HTTP {resp.status_code}: {resp.text[:120]}")
+    except Exception as e:
+        report("Groq", FAIL, f"could not reach the service: {e}")
+
+
 def check_open_meteo() -> None:
     """No key needed, but the agronomy features are useless without it."""
     import httpx
@@ -120,6 +158,7 @@ def main() -> None:
     check_open_meteo()
     check_plantnet()
     check_gemini()
+    check_groq()
     print(
         "\nSKIP means the feature reports itself unavailable in the app, "
         "which is the intended behaviour without a key."
