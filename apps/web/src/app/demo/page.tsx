@@ -105,8 +105,9 @@ export default function DemoPage() {
             </div>
             <h3>Scanner Multimodal IA</h3>
             <p>
-              Reconnaissance en temps réel avec tolérance de panne à 4 niveaux : moteur de règles local,
-              Pl@ntNet API, Kindwise Vision et IA cloud.
+              Identification par Pl@ntNet puis Kindwise en secours, avec rapprochement
+              automatique du nom scientifique renvoyé et du catalogue. Nécessite une clé
+              et une connexion : il n'existe pas d'équivalent hors-ligne.
             </p>
           </div>
 
@@ -116,8 +117,9 @@ export default function DemoPage() {
             </div>
             <h3>Irrigation FAO-56 Penman</h3>
             <p>
-              Calculateur agronomique d'évapotranspiration ($ET_0$) et coefficient cultural ($K_c$)
-              calibré pour les 7 étages bioclimatiques d'Algérie.
+              Évapotranspiration de référence (ET₀) mesurée par Open-Meteo et coefficient
+              cultural (K_c) issu des paramètres ECOCROP de chaque espèce. Pluviométrie
+              annuelle réellement mesurée sur les 365 derniers jours.
             </p>
           </div>
 
@@ -127,8 +129,9 @@ export default function DemoPage() {
             </div>
             <h3>Herbier Trilingue Hors-Ligne</h3>
             <p>
-              Indexation SQLite FTS5 de 155 taxons médicinaux endémiques avec monographies complètes,
-              posologies et contre-indications.
+              Index SQLite FTS5 de 155 taxons, consultable hors-ligne en latin, français et
+              arabe : composition et activités rapportées par les études sources, et alertes
+              de sécurité documentées. Le catalogue ne contient pas de posologies.
             </p>
           </div>
 

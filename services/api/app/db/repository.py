@@ -391,3 +391,16 @@ def all_plants_with_context() -> list[dict[str, Any]]:
     with _connect() as conn:
         rows = conn.execute("SELECT * FROM plant ORDER BY id").fetchall()
         return [_shape_plant(conn, r) for r in rows]
+
+
+def catalogue_stats() -> dict:
+    """Counts the capabilities endpoint reports, so the figures shown in the
+    UI are read from the database rather than written into the page."""
+    with _connect() as conn:
+        return {
+            "activity_links": conn.execute("SELECT COUNT(*) FROM plant_activity").fetchone()[0],
+            "safety_flags": conn.execute("SELECT COUNT(*) FROM safety_flag").fetchone()[0],
+            "plants_without_activity": conn.execute(
+                "SELECT COUNT(*) FROM plant WHERE id NOT IN (SELECT plant_id FROM plant_activity)"
+            ).fetchone()[0],
+        }

@@ -94,6 +94,27 @@ def norm_text(text: str | None) -> str:
 # Separators that indicate several names packed into one cell.
 NAME_SPLIT = re.compile(r"\s*/\s*|\s+syn(?:onymes?)?\s*:\s*|\s*;\s*")
 
+# Vernacular cells sometimes hold a sentence from the study rather than a name
+# ("dérivé des mots grecs « helios »"). These are shown to users as the plant's
+# common name, so they are reported; they are not edited, because only a human
+# can say what the name should be.
+# Guillemets are not a marker: « Chih » is a real name that merely happens to
+# be quoted. What gives prose away is an explanation of the name's origin.
+_PROSE_MARKERS = (
+    "derive des mots", "derive du", "signifiant", "signifie", "connu sous",
+    "en anglais", "mot grec", "mot latin", "du nom de", "appele ainsi",
+)
+
+
+def _looks_like_prose(name: str) -> bool:
+    lowered = strip_accents(name.strip(' «»"\'')).lower()
+    if any(marker in lowered for marker in _PROSE_MARKERS):
+        return True
+    # French common names run to five words ("Ciste à feuilles de sauge");
+    # six or more is a phrase.
+    return len(lowered.split()) >= 6
+
+
 def parse_scientific_names(raw: str) -> tuple[str, list[str], str | None]:
     """
     Return (accepted_name, alternate_names, review_reason).
@@ -570,7 +591,7 @@ def main() -> None:
     compound_map: dict[str, int] = {}
     review: dict[str, list[str]] = {
         "names": [], "families": [], "activities": [], "arabic": [], "misc": [],
-        "ambiguous_families": [],
+        "ambiguous_families": [], "vernacular": [],
     }
     stats = Counter()
 
@@ -623,8 +644,18 @@ def main() -> None:
             stats["alt_names"] += 1
         if fr_name:
             add_name("fr", fr_name, fr_notes, "vernacular")
+            if _looks_like_prose(fr_name):
+                review["vernacular"].append(
+                    f"- **#{idx}** {accepted[:40]} — French name cell holds prose: `{fr_name[:70]}`"
+                )
+                stats["vernacular_prose"] += 1
         if ar_name:
             add_name("ar", ar_name, ar_notes, "vernacular")
+            if _looks_like_prose(ar_name):
+                review["vernacular"].append(
+                    f"- **#{idx}** {accepted[:40]} — Arabic name cell holds prose: `{ar_name[:70]}`"
+                )
+                stats["vernacular_prose"] += 1
             # Arabic names written in Latin letters cannot be found by an
             # Arabic-script search, which is most of this app's audience.
             if not re.search(r"[\u0600-\u06FF]", ar_name):
@@ -744,6 +775,9 @@ def _write_review(review, totals, basis_counts, stats) -> None:
         ("Activity text that matched no activity", review["activities"],
          "The study describes an effect the extractor does not recognise. Each of these "
          "plants is currently unreachable through the Needs recommender."),
+        ("Vernacular name cells holding prose", review.get("vernacular", []),
+         "These are shown to users as the plant's common name. The cell holds a "
+         "phrase from the source study instead of a name."),
         ("Family spellings that cannot be resolved automatically", review.get("ambiguous_families", []),
          "Each spelling is used by exactly one record, so there is no majority to correct "
          "towards. Pick the correct one in the source data."),

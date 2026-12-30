@@ -9,7 +9,7 @@ from .router import Slot, ProviderRouter
 
 from .plant_id.plantnet import PlantNetProvider
 from .plant_id.kindwise import KindwiseProvider
-from .llm.gemini import GeminiLLMProvider
+from .llm.gemini import DEFAULT_MODEL as gemini_default_model_const, GeminiLLMProvider
 from .llm.openai_compat import OpenAICompatLLM
 from .llm.rule_based import RuleBasedLLMProvider
 
@@ -61,7 +61,7 @@ def create_llm_router() -> ProviderRouter:
     if is_valid_key(gemini_key):
         gemini_provider = GeminiLLMProvider(
             api_key=gemini_key,
-            model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+            model=os.getenv("GEMINI_MODEL", gemini_default_model_const),
             priority=1,
             timeout_s=12.0
         )

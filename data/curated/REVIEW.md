@@ -93,6 +93,22 @@ The study describes an effect the extractor does not recognise. Each of these pl
 - **#145** Tinguarra sicula — activity text present but no activity matched: `L’huile de T. sicula est inactive vis à vis des bactéries testées mais active à l’égard des champign…`
 - **#154** les grains de Pollen — activity text present but no activity matched: `une activité inhibitrice dose dépendante sur la forme oocystale d’Eimeria sp in vitro, Cet effet ant…`
 
+## Vernacular name cells holding prose (11)
+
+These are shown to users as the plant's common name. The cell holds a phrase from the source study instead of a name.
+
+- **#11** Artemisia herba alba — French name cell holds prose: `Armoise blanche, en anglais: Desert wormwood`
+- **#38** Crataegus oxyacantha L — French name cell holds prose: `mot grec Kratos signifiant la dureté du bois`
+- **#58** Fraxinus excelsior — French name cell holds prose: `fruit de frene,langues d'oiseaux , Le frêne élevé`
+- **#62** Helichrysum italicum (Roth) G — French name cell holds prose: `dérivé des mots grecs « helios »`
+- **#82** Matricaria pubescens — Arabic name cell holds prose: `appelée Guertoufa à El Goléa et Ouargla`
+- **#85** Moringa oleifera L — Arabic name cell holds prose: `البان الزيتي او الشوع او شجرة الطبل شجرة المورينجا او شجرة المعجزة`
+- **#96** Parietaria judaica L — French name cell holds prose: `épinard de murailles, la pariétaire de judée, pariétaire diffuse`
+- **#96** Parietaria judaica L — Arabic name cell holds prose: `حشيشة الزجاج اليهودية او رقريق او حشيشة الريح اوحشيشة الرياح او النعام`
+- **#97** Peganum harmala — French name cell holds prose: `Rue sauvage ; Rue verte ; Pégane`
+- **#115** Rhamnus alaternus L — French name cell holds prose: `En anglais : Buckthorn. En Français : Nerprun`
+- **#139** Terminalia chebula — French name cell holds prose: `le myrobolan chébule et le bhishakpriya`
+
 ## Family spellings that cannot be resolved automatically (3)
 
 Each spelling is used by exactly one record, so there is no majority to correct towards. Pick the correct one in the source data.

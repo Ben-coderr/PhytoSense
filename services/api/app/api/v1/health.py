@@ -50,14 +50,19 @@ def get_capabilities():
 
     try:
         catalogue_size = repo.count_plants()
+        catalogue_stats = repo.catalogue_stats()
         catalogue_ok = True
     except repo.CatalogueUnavailable:
         catalogue_size, catalogue_ok = 0, False
+        catalogue_stats = {}
 
     return {
         "catalogue": {
             "available": catalogue_ok,
             "plant_count": catalogue_size,
+            "activity_links": catalogue_stats.get("activity_links", 0),
+            "safety_flags": catalogue_stats.get("safety_flags", 0),
+            "plants_without_activity": catalogue_stats.get("plants_without_activity", 0),
             "features": ["search", "recommend", "diagnose", "monograph"],
         },
         "photo_identification": {
@@ -84,6 +89,9 @@ def get_capabilities():
         "agronomy": {
             "available": True,
             "providers": ["open-meteo"],
-            "note": "Live forecast; falls back to regional climate normals when offline.",
+            # There is no offline substitute: the synthesised climate-normal
+            # fallback was removed because its output was indistinguishable
+            # from measured weather.
+            "note": "Live Open-Meteo forecast and measured trailing-year rainfall. Reports unavailable when the service cannot be reached.",
         },
     }

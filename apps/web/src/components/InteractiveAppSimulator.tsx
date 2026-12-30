@@ -34,84 +34,27 @@ import {
 import styles from "./InteractiveAppSimulator.module.css";
 
 // 🌿 Curated Endemic Flora Data matching mobile Expo database
-const FLORA_DATABASE = [
-  {
-    id: 1,
-    scientific: "Nigella sativa L.",
-    arabic: "السانوج • حبة البركة (Sanouj)",
-    french: "Cumin Noir / Nigelle",
-    family: "Ranunculaceae",
-    grade: "Grade A",
-    category: "immunity",
-    image: "/specimens/nigella.jpg",
-    bioactive: "Thymoquinone (30-48%), Nigellone, Acide linoléique",
-    efficacy: "Bronchodilator & Immune Defense",
-    indication: "Asthme allergique, modulation immunitaire, régulation glycémique",
-    preparation: "1 cuillère à café de graines fraîches broyées dans du miel pur de montagne.",
-    dosage: "1 prise par jour le matin à jeun.",
-    contraindications: "Usage culinaire sécurisé. Éviter les fortes doses chez la femme enceinte.",
-    fao: { soilPh: "6.0 - 7.8", rainfall: "350 - 700 mm/an", tempRange: "10°C - 32°C", kc: 0.85 },
-  },
-  {
-    id: 2,
-    scientific: "Artemisia herba-alba Asso",
-    arabic: "الشيح الأبيض (Chih)",
-    french: "Armoise Blanche",
-    family: "Asteraceae",
-    grade: "Grade A",
-    category: "digestion",
-    image: "/specimens/chih.jpg",
-    bioactive: "Santonine, Thujone, Camphre, Chrysanthénone",
-    efficacy: "Hypoglycemic & Visceral Spasmolytic",
-    indication: "Spasmes gastro-intestinaux, vermifuge, adjuvant hypoglycémiant",
-    preparation: "Infusion courte: 1g de sommités fleuries séchées dans 250ml d'eau frémissante (8 min max).",
-    dosage: "1 tasse par jour, cures limitées à 7 jours consécutifs.",
-    contraindications: "Neurotoxique à forte dose (présence de thujone). Interdit chez la femme enceinte.",
-    fao: { soilPh: "7.0 - 8.8", rainfall: "100 - 350 mm/an", tempRange: "-2°C - 42°C", kc: 0.50 },
-  },
-  {
-    id: 3,
-    scientific: "Rosmarinus officinalis L.",
-    arabic: "إكليل الجبل (Iklil Al-Jabal)",
-    french: "Romarin Officinal",
-    family: "Lamiaceae",
-    grade: "Grade A",
-    category: "memory",
-    image: "/specimens/rosemary.jpg",
-    bioactive: "1,8-Cinéole, Carnosol, Acide carnosique",
-    efficacy: "Microcirculation & Cellular Defense",
-    indication: "Insuffisance biliaire, microcirculation cérébrale, antioxydant majeur",
-    preparation: "Décoction légère: 3g de feuilles bouillies 3 min, infuser 10 min.",
-    dosage: "1 tasse le matin et 1 tasse à midi avant les repas.",
-    contraindications: "Éviter le soir (effet stimulant). Déconseillé en cas d'obstruction biliaire.",
-    fao: { soilPh: "6.5 - 8.5", rainfall: "250 - 600 mm/an", tempRange: "8°C - 38°C", kc: 0.70 },
-  },
-  {
-    id: 4,
-    scientific: "Thymus vulgaris L.",
-    arabic: "الزعتر الجبلي (Zaatar)",
-    french: "Thym Commun",
-    family: "Lamiaceae",
-    grade: "Grade A",
-    category: "respiratory",
-    image: "/specimens/thyme.jpg",
-    bioactive: "Thymol (45-55%), Carvacrol, Acide rosmarinique",
-    efficacy: "Antimicrobial & Biofilm Disruption",
-    indication: "Antiseptique bronchique, toux productive, affections ORL",
-    preparation: "Infusion: 2g de sommités fleuries dans 200ml d'eau à 90°C pendant 10 min à couvert.",
-    dosage: "2 à 3 tasses par jour après les repas.",
-    contraindications: "Prudence en cas d'insuffisance hépatique sévère. Déconseillé chez la femme enceinte.",
-    fao: { soilPh: "6.0 - 8.2", rainfall: "300 - 650 mm/an", tempRange: "5°C - 35°C", kc: 0.75 },
-  },
-];
 
-// 🌍 Algerian Bioclimatic Regions (Exact Agro Data)
-const REGIONS_DATA = [
-  { name: "Alger", title: "Alger (Littoral Tellien)", et0Base: 3.2, irrigation: "8.8 L/m²", soilPh: "7.4 pH", climate: "Subhumide Méditerranéen" },
-  { name: "Oran", title: "Oran (Façade Ouest)", et0Base: 3.6, irrigation: "10.2 L/m²", soilPh: "7.6 pH", climate: "Semi-aride Côtier" },
-  { name: "Constantine", title: "Constantine (Hautes Plaines)", et0Base: 3.1, irrigation: "8.5 L/m²", soilPh: "7.2 pH", climate: "Continental Méditerranéen" },
-  { name: "Batna", title: "Batna (Massif Aurès)", et0Base: 3.4, irrigation: "9.4 L/m²", soilPh: "7.5 pH", climate: "Semi-aride d'Altitude" },
-  { name: "Biskra", title: "Biskra (Porte du Sahara)", et0Base: 5.1, irrigation: "14.2 L/m²", soilPh: "7.8 pH", climate: "Aride Saharien / Oasis" },
+// This demo drives the real API. There is no bundled sample data: the catalogue,
+// the recommendations and the agronomy figures below are the same ones the
+// product serves.
+//
+// It used to ship FLORA_DATABASE -- four plants with written-out dosages,
+// preparations and contraindications that are not in the thesis data -- plus
+// REGIONS_DATA with per-city ET0 and irrigation figures, and its own irrigation
+// arithmetic. Uploading a photo ran a 1.4 second timer and then announced
+// "Thymus vulgaris" whatever the photo showed.
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+
+// Coordinates only. Everything climatic is fetched for these points.
+const REGIONS = [
+  { name: "Alger", title: "Alger (Littoral Tellien)", lat: 36.75, lon: 3.06 },
+  { name: "Oran", title: "Oran (Façade Ouest)", lat: 35.7, lon: -0.63 },
+  { name: "Constantine", title: "Constantine (Hautes Plaines)", lat: 36.37, lon: 6.61 },
+  { name: "Batna", title: "Batna (Massif Aurès)", lat: 35.56, lon: 6.17 },
+  { name: "Biskra", title: "Biskra (Porte du Sahara)", lat: 34.85, lon: 5.73 },
 ];
 
 const QUICK_FILTERS = [
@@ -122,44 +65,40 @@ const QUICK_FILTERS = [
   { label: "Black Seed", query: "Nigella" },
 ];
 
-const AILMENTS_PRESETS = [
-  {
-    id: 1,
-    plantId: 4,
-    label: "Toux & Affections Respiratoires",
-    labelFr: "Toux & Affections Respiratoires",
-    labelAr: "السعال وأمراض الجهاز التنفسي",
-    icon: "🫁",
-    protocol: "Infusion de Thymus vulgaris L. (2g dans 200ml) 3 fois par jour après les repas.",
-  },
-  {
-    id: 2,
-    plantId: 2,
-    label: "Spasmes Digestifs & Ballonements",
-    labelFr: "Spasmes Digestifs & Ballonements",
-    labelAr: "تشنجات المعدة واضطرابات الهضم",
-    icon: "🫀",
-    protocol: "Infusion courte d'Artemisia herba-alba Asso (1g dans 250ml) avant le repas principal.",
-  },
-  {
-    id: 3,
-    plantId: 1,
-    label: "Renforcement Immunitaire & Allergies",
-    labelFr: "Renforcement Immunitaire & Allergies",
-    labelAr: "تقوية المناعة ومقاومة الحساسية",
-    icon: "🛡️",
-    protocol: "1 cuillère à café de Nigella sativa L. moulue à froid dans du miel d'oranger chaque matin.",
-  },
-  {
-    id: 4,
-    plantId: 3,
-    label: "Fatigue Cérébrale & Microcirculation",
-    labelFr: "Fatigue Cérébrale & Microcirculation",
-    labelAr: "تنشيط الذاكرة والدورة الدموية",
-    icon: "🧠",
-    protocol: "Décoction légère de Rosmarinus officinalis L. le matin pour stimuler la concentration.",
-  },
-];
+async function apiGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`);
+  if (!res.ok) throw await describeError(res);
+  return res.json();
+}
+
+async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await describeError(res);
+  return res.json();
+}
+
+/** Keeps the API's structured detail intact instead of "[object Object]". */
+async function describeError(res: Response): Promise<Error & { status: number; requiresApiKey?: boolean }> {
+  let message = `HTTP ${res.status}`;
+  let requiresApiKey = false;
+  try {
+    const body = await res.json();
+    const detail = body?.detail;
+    if (typeof detail === "string") message = detail;
+    else if (Array.isArray(detail)) message = detail.map((d: any) => d.msg || String(d)).join("; ");
+    else if (detail && typeof detail === "object") {
+      message = detail.message || message;
+      requiresApiKey = Boolean(detail.requires_api_key);
+    }
+  } catch {
+    /* response was not JSON */
+  }
+  return Object.assign(new Error(message), { status: res.status, requiresApiKey });
+}
 
 interface InteractiveAppSimulatorProps {
   compact?: boolean;
@@ -170,54 +109,68 @@ export default function InteractiveAppSimulator({
   compact = false,
   initialMode = "mobile",
 }: InteractiveAppSimulatorProps = {}) {
-  // Navigation & View Mode State
   const [activeTab, setActiveTab] = useState<"home" | "scan" | "search" | "recommend" | "garden">("home");
   const [viewMode, setViewMode] = useState<"mobile" | "web">(initialMode);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [simLang, setSimLang] = useState<"en" | "fr" | "ar">("fr");
-  const [currentTime, setCurrentTime] = useState("21:28");
+  const [currentTime, setCurrentTime] = useState("--:--");
 
-  // Interactive Tab States
+  // Catalogue search
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedOrgan, setSelectedOrgan] = useState("Auto");
-  const [selectedSpecimen, setSelectedSpecimen] = useState(FLORA_DATABASE[3]); // Default Thyme
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searched, setSearched] = useState(false);
+
+  // Identification
+  const [selectedOrgan, setSelectedOrgan] = useState("auto");
   const [customPhoto, setCustomPhoto] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
-  const [scanResult, setScanResult] = useState<typeof FLORA_DATABASE[0] | null>(FLORA_DATABASE[3]);
-  const [selectedPlant, setSelectedPlant] = useState<typeof FLORA_DATABASE[0] | null>(null);
+  const [scanResult, setScanResult] = useState<any>(null);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
   const filePickerRef = useRef<HTMLInputElement>(null);
 
-  // Precision Garden States
-  const [gardenWilayaIdx, setGardenWilayaIdx] = useState(0);
-  const [gardenCropIdx, setGardenCropIdx] = useState(3);
-  const [ambientTemp, setAmbientTemp] = useState(24);
-  const [sunHours, setSunHours] = useState(8.5);
-  const [soilMoisture, setSoilMoisture] = useState(48);
+  // Needs
+  const [needs, setNeeds] = useState<any[]>([]);
+  const [selectedNeed, setSelectedNeed] = useState<string | null>(null);
+  const [needResults, setNeedResults] = useState<any[]>([]);
+  const [needLoading, setNeedLoading] = useState(false);
+  const [needError, setNeedError] = useState<string | null>(null);
+  const [needExcluded, setNeedExcluded] = useState(0);
+  const [disclaimer, setDisclaimer] = useState<string | null>(null);
 
-  // Dynamic Clock
+  // Monograph
+  const [selectedPlant, setSelectedPlant] = useState<any>(null);
+
+  // Agronomy
+  const [regionIdx, setRegionIdx] = useState(0);
+  const [cropQuery, setCropQuery] = useState("Thymus vulgaris");
+  const [crops, setCrops] = useState<any[]>([]);
+  const [agro, setAgro] = useState<{ suitability: any; irrigation: any } | null>(null);
+  const [agroLoading, setAgroLoading] = useState(false);
+  const [agroError, setAgroError] = useState<string | null>(null);
+
+  // Capabilities: what this deployment can actually do.
+  const [capabilities, setCapabilities] = useState<any>(null);
+
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      const hrs = String(now.getHours()).padStart(2, "0");
-      const mins = String(now.getMinutes()).padStart(2, "0");
-      setCurrentTime(`${hrs}:${mins}`);
+      setCurrentTime(
+        `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+      );
     };
     updateTime();
     const interval = setInterval(updateTime, 30000);
     return () => clearInterval(interval);
   }, []);
 
-  // Keyboard & Fullscreen Listeners
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsFullscreen(false);
-      }
+      if (e.key === "Escape") setIsFullscreen(false);
     };
     const handleFsChange = () => {
-      if (!document.fullscreenElement) {
-        setIsFullscreen(false);
-      }
+      if (!document.fullscreenElement) setIsFullscreen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
     document.addEventListener("fullscreenchange", handleFsChange);
@@ -226,6 +179,140 @@ export default function InteractiveAppSimulator({
       document.removeEventListener("fullscreenchange", handleFsChange);
     };
   }, []);
+
+  // Load the option lists from the API so the demo cannot drift from it.
+  useEffect(() => {
+    apiGet<any>("/v1/capabilities").then(setCapabilities).catch(() => setCapabilities(null));
+    apiGet<any>("/v1/recommend/needs")
+      .then((data) => {
+        const list = data.needs || data || [];
+        setNeeds(list);
+        if (list.length) setSelectedNeed(list[0].key);
+      })
+      .catch(() => setNeeds([]));
+    apiGet<any>("/v1/cultivation/crops").then(setCrops).catch(() => setCrops([]));
+  }, []);
+
+  const runSearch = async (query?: string) => {
+    const q = (query ?? searchQuery).trim();
+    if (!q) return;
+    setSearchQuery(q);
+    setSearchLoading(true);
+    setSearchError(null);
+    setSearched(true);
+    try {
+      const data = await apiGet<any>(`/v1/plants/search?q=${encodeURIComponent(q)}&limit=12`);
+      setSearchResults(data.results || []);
+    } catch (e: any) {
+      setSearchResults([]);
+      setSearchError(e.message || "Search failed.");
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const runIdentify = async (base64: string) => {
+    setIsScanning(true);
+    setScanResult(null);
+    setScanNotice(null);
+    try {
+      const payload: Record<string, unknown> = { image_base64: base64.split(",").pop() };
+      if (selectedOrgan !== "auto") payload.organ = selectedOrgan;
+      const data = await apiPost<any>("/v1/identify", payload);
+      const match = data.found_local && data.results?.length ? data.results[0] : null;
+      setScanResult({
+        scientific_name: match?.scientific_name ?? data.scientific_name,
+        french_name: match?.french_name ?? null,
+        arabic_name: match?.arabic_name ?? null,
+        family: match?.family ?? null,
+        match_score: match?.similarity_score ?? null,
+        found_local: Boolean(data.found_local),
+        plant: match,
+        provider: data.meta?.provider ?? null,
+        message: data.message ?? null,
+      });
+    } catch (e: any) {
+      // Honest about which of the three things went wrong. There is no
+      // offline substitute for a vision model.
+      setScanNotice(
+        e.requiresApiKey || e.status === 503
+          ? e.message
+          : e.status === 404
+          ? "No species could be recognised in this photo. Try a closer, well-lit shot of a single leaf, flower or fruit."
+          : e.message || "Identification failed."
+      );
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      setCustomPhoto(dataUrl);
+      runIdentify(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  useEffect(() => {
+    if (!selectedNeed) return;
+    let cancelled = false;
+    setNeedLoading(true);
+    setNeedError(null);
+    apiPost<any>("/v1/recommend", { needs: [selectedNeed], limit: 6 })
+      .then((data) => {
+        if (cancelled) return;
+        setNeedResults(data.results || []);
+        setNeedExcluded(data.excluded_for_safety || 0);
+        setDisclaimer(data.disclaimer || null);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setNeedResults([]);
+        setNeedError(e.message || "Recommendation failed.");
+      })
+      .finally(() => {
+        if (!cancelled) setNeedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedNeed]);
+
+  useEffect(() => {
+    const region = REGIONS[regionIdx];
+    let cancelled = false;
+    setAgroLoading(true);
+    setAgroError(null);
+    Promise.all([
+      apiPost<any>("/v1/cultivation/suitability", {
+        lat: region.lat,
+        lon: region.lon,
+        scientific_name: cropQuery,
+      }),
+      apiGet<any>(
+        `/v1/cultivation/irrigation?lat=${region.lat}&lon=${region.lon}&scientific_name=${encodeURIComponent(cropQuery)}`
+      ),
+    ])
+      .then(([suitability, irrigation]) => {
+        if (!cancelled) setAgro({ suitability, irrigation });
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setAgro(null);
+        setAgroError(e.message || "Agronomy data unavailable.");
+      })
+      .finally(() => {
+        if (!cancelled) setAgroLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [regionIdx, cropQuery]);
 
   const toggleFullScreen = () => {
     if (!isFullscreen) {
@@ -242,817 +329,586 @@ export default function InteractiveAppSimulator({
     }
   };
 
-  // Filtered plants for search tab
-  const filteredTaxa = FLORA_DATABASE.filter((p) => {
-    const q = searchQuery.toLowerCase();
-    return (
-      p.scientific.toLowerCase().includes(q) ||
-      p.french.toLowerCase().includes(q) ||
-      p.arabic.includes(searchQuery) ||
-      p.family.toLowerCase().includes(q)
-    );
-  });
-
-  // Calculate Precision Irrigation
-  const currentWilaya = REGIONS_DATA[gardenWilayaIdx];
-  const currentCrop = FLORA_DATABASE[gardenCropIdx];
-  const tempCorrection = (ambientTemp - 20) * 0.08;
-  const solarFactor = (sunHours / 8) * 0.9;
-  const et0 = Math.max(1.8, Number((currentWilaya.et0Base + tempCorrection + (solarFactor - 0.9)).toFixed(2)));
-  const etc = Number((et0 * currentCrop.fao.kc).toFixed(2));
-  const waterNeedLiters = Number(((etc * 0.5 * (100 - soilMoisture)) / 50).toFixed(1));
-
-  // Run AI Scanner Action
-  const handleScanAction = () => {
-    setIsScanning(true);
-    setScanResult(null);
-    setTimeout(() => {
-      setIsScanning(false);
-      setScanResult(selectedSpecimen);
-    }, 1300);
-  };
-
-  // Upload Custom Photo
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setCustomPhoto(event.target?.result as string);
-        setIsScanning(true);
-        setTimeout(() => {
-          setIsScanning(false);
-          setScanResult(FLORA_DATABASE[3]);
-        }, 1400);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const isRtl = simLang === "ar";
+  const region = REGIONS[regionIdx];
+
+  const plantLabel = (p: any) =>
+    simLang === "ar" ? p.arabic_name || p.scientific_name : p.french_name || p.scientific_name;
 
   // ==========================================================================
-  // 1. HOME SCREEN CONTENT
+  // 1. HOME
   // ==========================================================================
   const renderHomeContent = (isWeb: boolean) => (
     <div className={styles.homeContainer}>
-      {/* 1. Immersive Botanical Mountain Hero Card */}
       <div className={`${styles.heroCard} ${isWeb ? styles.webHeroCard : ""}`}>
-        <div className={styles.heroGradient}></div>
+        <div className={styles.heroGradient} />
         <div className={styles.heroContent}>
-          {/* Badge Row */}
           <div className={styles.heroBadgesRow}>
-            <div className={styles.brandEmblemPill}>
-              <Leaf size={12} strokeWidth={2.5} />
-              <span>PhytoSense</span>
-            </div>
-            <div className={styles.badgeOffline}>
-              <ShieldCheck size={12} />
-              <span>100% Offline SQLite</span>
-            </div>
+            <span className={styles.liveBadge}>
+              <span className={styles.liveDot} /> Live API
+            </span>
           </div>
-
-          {/* Headline */}
           <div className={styles.heroHeadlineBlock}>
-            <h2 className={styles.heroMainTitle} style={isWeb ? { fontSize: "1.85rem", lineHeight: 1.25 } : {}}>
+            <h2 className={styles.heroMainTitle}>
               {simLang === "ar"
-                ? "اكتشف كيمياء الطبيعة"
+                ? "النباتات الطبية الجزائرية"
                 : simLang === "fr"
-                ? "Explorez la Chimie Botanique"
-                : "Decode Nature's Chemistry"}
+                ? "Flore médicinale algérienne"
+                : "Algerian medicinal flora"}
             </h2>
             <p className={styles.heroSubtitle}>
               {simLang === "ar"
-                ? "ذكاء اصطناعي نباتي • 155 نوعاً مستوطناً"
-                : "AI Botanical Intelligence • 155 Curated Taxa"}
+                ? "كل الأرقام هنا تأتي من واجهة البرمجة الحقيقية."
+                : simLang === "fr"
+                ? "Toutes les données affichées ici proviennent de l'API réelle."
+                : "Every figure shown here comes from the real API."}
             </p>
           </div>
-
-          {/* Search Bar */}
-          <div className={styles.heroSearchBar} style={isWeb ? { maxWidth: "600px" } : {}}>
-            <Search size={16} color="#059669" />
+          <div className={styles.heroSearchBar}>
+            <Search size={16} />
             <input
-              type="text"
-              placeholder={
-                simLang === "ar"
-                  ? "ابحث بالاسم العلمي، العربي أو الفرنسي..."
-                  : "Search Latin, French, or Arabic name..."
-              }
+              className={styles.heroSearchInput}
               value={searchQuery}
+              placeholder={simLang === "fr" ? "Rechercher une plante…" : "Search a plant…"}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") setActiveTab("search");
+                if (e.key === "Enter") {
+                  setActiveTab("search");
+                  runSearch();
+                }
               }}
-              className={styles.heroSearchInput}
             />
             <button
               className={styles.heroSearchBtn}
-              onClick={() => setActiveTab("search")}
+              onClick={() => {
+                setActiveTab("search");
+                runSearch();
+              }}
             >
-              <ArrowRight size={14} />
+              <ArrowRight size={15} />
             </button>
           </div>
-
-          {/* Popular Filters */}
-          <div className={styles.popularRow}>
-            <span className={styles.popularLabel}>
-              {simLang === "ar" ? "الشائع:" : "Popular:"}
-            </span>
-            {QUICK_FILTERS.map((f, i) => (
-              <button
-                key={i}
-                className={styles.popularChip}
-                onClick={() => {
-                  setSearchQuery(f.query);
-                  setActiveTab("search");
-                }}
-              >
-                <Leaf size={10} color="#059669" />
-                <span>{f.label}</span>
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
-      {/* 2. Visual Statistics Cards */}
+      {/* Real catalogue counts from /v1/capabilities */}
       <div className={`${styles.statsGrid} ${isWeb ? styles.webStatsGrid : ""}`}>
-        <div className={styles.statCard} style={{ borderColor: "#D1FAE5" }}>
-          <div className={styles.statIconBox} style={{ backgroundColor: "#ECFDF5", color: "#059669" }}>
-            <Leaf size={14} />
+        {[
+          { icon: <Leaf size={15} />, label: "Plantes", value: capabilities?.catalogue?.plant_count },
+          { icon: <Layers size={15} />, label: "Activités", value: capabilities?.catalogue?.activity_links },
+          { icon: <ShieldCheck size={15} />, label: "Alertes sécurité", value: capabilities?.catalogue?.safety_flags },
+        ].map((s) => (
+          <div key={s.label} className={styles.statCard}>
+            <div className={styles.statIconBox}>{s.icon}</div>
+            <div className={styles.statValue}>{s.value ?? "—"}</div>
+            <div className={styles.statLabel}>{s.label}</div>
           </div>
-          <span className={styles.statValue} style={{ color: "#059669" }}>155</span>
-          <span className={styles.statLabel}>Curated Taxa</span>
-        </div>
-
-        <div className={styles.statCard} style={{ borderColor: "#DBEAFE" }}>
-          <div className={styles.statIconBox} style={{ backgroundColor: "#EFF6FF", color: "#2563EB" }}>
-            <Layers size={14} />
-          </div>
-          <span className={styles.statValue} style={{ color: "#2563EB" }}>69</span>
-          <span className={styles.statLabel}>Families</span>
-        </div>
-
-        <div className={styles.statCard} style={{ borderColor: "#FEF3C7" }}>
-          <div className={styles.statIconBox} style={{ backgroundColor: "#FFFBEB", color: "#D97706" }}>
-            <Zap size={14} />
-          </div>
-          <span className={styles.statValue} style={{ color: "#D97706" }}>FTS5</span>
-          <span className={styles.statLabel}>Instant Search</span>
-        </div>
-
-        <div className={styles.statCard} style={{ borderColor: "#F3E8FF" }}>
-          <div className={styles.statIconBox} style={{ backgroundColor: "#FAF5FF", color: "#7C3AED" }}>
-            <Sprout size={14} />
-          </div>
-          <span className={styles.statValue} style={{ color: "#7C3AED" }}>FAO</span>
-          <span className={styles.statLabel}>ECOCROP</span>
-        </div>
-      </div>
-
-      {/* 3. Essential Modules Section */}
-      <div className={styles.sectionTitleRow}>
-        <h3 className={styles.sectionTitle}>Essential Modules</h3>
-        <p className={styles.sectionSubtitle}>Select a tool to launch</p>
+        ))}
       </div>
 
       <div className={`${styles.actionGrid} ${isWeb ? styles.webActionGrid : ""}`}>
-        {/* Module 1: Scan & Identify */}
-        <div
-          className={styles.actionCard}
-          style={{ borderColor: "#D1FAE5" }}
-          onClick={() => setActiveTab("scan")}
-        >
-          <div className={styles.actionCardHeader}>
-            <div className={styles.actionIconBox} style={{ backgroundColor: "#ECFDF5", color: "#059669" }}>
-              <Camera size={18} />
+        {[
+          { tab: "scan" as const, icon: <Camera size={17} />, title: "Identifier", desc: "Photo → espèce", badge: capabilities?.photo_identification?.available ? null : "clé requise" },
+          { tab: "search" as const, icon: <Search size={17} />, title: "Catalogue", desc: "Recherche plein texte", badge: null },
+          { tab: "recommend" as const, icon: <HeartPulse size={17} />, title: "Besoins", desc: "Plantes par usage", badge: null },
+          { tab: "garden" as const, icon: <Sprout size={17} />, title: "Agronomie", desc: "Météo réelle", badge: null },
+        ].map((a) => (
+          <button key={a.tab} className={styles.actionCard} onClick={() => setActiveTab(a.tab)}>
+            <div className={styles.actionCardHeader}>
+              <div className={styles.actionIconBox}>{a.icon}</div>
+              {a.badge && <span className={styles.actionBadge}>{a.badge}</span>}
             </div>
-            <span className={styles.actionBadge} style={{ backgroundColor: "#ECFDF5", color: "#059669" }}>
-              AI Vision
-            </span>
-          </div>
-          <div>
-            <h4 className={styles.actionTitle}>Scan & Identify</h4>
-            <p className={styles.actionDesc}>Real-time leaf, flower & bark recognition</p>
-          </div>
-          <div className={styles.actionFooter} style={{ color: "#059669" }}>
-            <span>Launch Camera</span>
-            <ArrowRight size={12} />
-          </div>
-        </div>
+            <div className={styles.actionTitle}>{a.title}</div>
+            <div className={styles.actionDesc}>{a.desc}</div>
+            <div className={styles.actionFooter}>
+              <ChevronRight size={13} />
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
-        {/* Module 2: Botanical Catalog */}
-        <div
-          className={styles.actionCard}
-          style={{ borderColor: "#DBEAFE" }}
-          onClick={() => setActiveTab("search")}
-        >
-          <div className={styles.actionCardHeader}>
-            <div className={styles.actionIconBox} style={{ backgroundColor: "#EFF6FF", color: "#2563EB" }}>
-              <Search size={18} />
-            </div>
-            <span className={styles.actionBadge} style={{ backgroundColor: "#EFF6FF", color: "#2563EB" }}>
-              FTS5 Index
-            </span>
-          </div>
-          <div>
-            <h4 className={styles.actionTitle}>Botanical Catalog</h4>
-            <p className={styles.actionDesc}>Browse 155 endemic Algerian taxa</p>
-          </div>
-          <div className={styles.actionFooter} style={{ color: "#2563EB" }}>
-            <span>Browse Flora</span>
-            <ArrowRight size={12} />
-          </div>
-        </div>
+  // ==========================================================================
+  // 2. SCAN
+  // ==========================================================================
+  const identifyAvailable = capabilities?.photo_identification?.available !== false;
 
-        {/* Module 3: Precision Garden */}
-        <div
-          className={styles.actionCard}
-          style={{ borderColor: "#FEF3C7" }}
-          onClick={() => setActiveTab("garden")}
-        >
-          <div className={styles.actionCardHeader}>
-            <div className={styles.actionIconBox} style={{ backgroundColor: "#FFFBEB", color: "#D97706" }}>
-              <Droplets size={18} />
-            </div>
-            <span className={styles.actionBadge} style={{ backgroundColor: "#FFFBEB", color: "#D97706" }}>
-              FAO-56
-            </span>
+  const renderScanContent = (isWeb: boolean) => (
+    <div className={styles.scannerContainer}>
+      <div className={styles.viewfinderCard}>
+        {customPhoto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={customPhoto} alt="Specimen" className={styles.viewfinderImg} />
+        ) : (
+          <div className={styles.reticleOverlay}>
+            <span className={`${styles.reticleCorner} ${styles.cornerTL}`} />
+            <span className={`${styles.reticleCorner} ${styles.cornerTR}`} />
+            <span className={`${styles.reticleCorner} ${styles.cornerBL}`} />
+            <span className={`${styles.reticleCorner} ${styles.cornerBR}`} />
+            <Upload size={26} />
+            <p className={styles.sectionSubtitle}>
+              {simLang === "fr" ? "Choisissez une photo de plante" : "Choose a plant photo"}
+            </p>
           </div>
-          <div>
-            <h4 className={styles.actionTitle}>Precision Garden</h4>
-            <p className={styles.actionDesc}>Daily evapotranspiration & irrigation</p>
-          </div>
-          <div className={styles.actionFooter} style={{ color: "#D97706" }}>
-            <span>Calculate Water</span>
-            <ArrowRight size={12} />
-          </div>
-        </div>
-
-        {/* Module 4: Clinical Needs */}
-        <div
-          className={styles.actionCard}
-          style={{ borderColor: "#F3E8FF" }}
-          onClick={() => setActiveTab("recommend")}
-        >
-          <div className={styles.actionCardHeader}>
-            <div className={styles.actionIconBox} style={{ backgroundColor: "#FAF5FF", color: "#7C3AED" }}>
-              <Sparkles size={18} />
-            </div>
-            <span className={styles.actionBadge} style={{ backgroundColor: "#FAF5FF", color: "#7C3AED" }}>
-              Clinical AI
-            </span>
-          </div>
-          <div>
-            <h4 className={styles.actionTitle}>Needs & Remedies</h4>
-            <p className={styles.actionDesc}>Targeted symptom & ailment synergies</p>
-          </div>
-          <div className={styles.actionFooter} style={{ color: "#7C3AED" }}>
-            <span>Explore Remedies</span>
-            <ArrowRight size={12} />
-          </div>
-        </div>
+        )}
+        {isScanning && <div className={styles.laserSweep} />}
       </div>
 
-      {/* 4. Endemic Flora Spotlight */}
-      <div className={styles.sectionTitleRow}>
-        <h3 className={styles.sectionTitle}>Endemic Flora Spotlight</h3>
-        <p className={styles.sectionSubtitle}>Verified pharmacological monographs</p>
-      </div>
-
-      <div className={isWeb ? styles.webSpotlightGrid : undefined}>
-        {FLORA_DATABASE.map((plant) => (
-          <div
-            key={plant.id}
-            className={styles.spotlightCard}
-            onClick={() => setSelectedPlant(plant)}
+      <div className={styles.organSelectorRow}>
+        {["auto", "leaf", "flower", "fruit", "bark"].map((organ) => (
+          <button
+            key={organ}
+            className={`${styles.organBtn} ${selectedOrgan === organ ? styles.organBtnActive : ""}`}
+            onClick={() => setSelectedOrgan(organ)}
           >
-            <div className={styles.spotlightThumb}>
-              <Image src={plant.image} alt={plant.scientific} fill style={{ objectFit: "cover" }} />
-            </div>
-            <div className={styles.spotlightInfo}>
-              <span className={styles.spotlightFamily}>{plant.family}</span>
-              <h4 className={styles.spotlightName}>{plant.scientific}</h4>
-              <p className={styles.spotlightVernacular}>
-                {simLang === "ar" ? plant.arabic : plant.french}
-              </p>
-              <div className={styles.spotlightMoleculePill}>
-                <Sparkles size={10} color="#059669" />
-                <span>{plant.bioactive.split(",")[0]}</span>
-              </div>
-            </div>
-            <ChevronRight size={16} color="#94A3B8" />
-          </div>
+            {organ}
+          </button>
         ))}
       </div>
 
-      {/* 5. Bioclimatic Agronomy Card */}
-      <div className={styles.sectionTitleRow}>
-        <h3 className={styles.sectionTitle}>Bioclimatic Agronomy</h3>
-        <p className={styles.sectionSubtitle}>Real-time FAO regional coefficients</p>
-      </div>
+      <input
+        ref={filePickerRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={handlePhotoUpload}
+      />
+      <button
+        className={styles.scanActionBtn}
+        onClick={() => filePickerRef.current?.click()}
+        disabled={isScanning}
+      >
+        {isScanning ? <RefreshCw size={16} /> : <Camera size={16} />}
+        {isScanning
+          ? simLang === "fr"
+            ? "Analyse en cours…"
+            : "Analysing…"
+          : simLang === "fr"
+          ? "Téléverser une photo"
+          : "Upload a photo"}
+      </button>
 
-      <div className={styles.regionCard}>
-        <div className={styles.regionChips}>
-          {REGIONS_DATA.map((reg, idx) => (
-            <button
-              key={idx}
-              className={`${styles.regionChip} ${selectedRegionIdx === idx ? styles.regionChipActive : ""}`}
-              onClick={() => setSelectedRegionIdx(idx)}
-            >
-              {reg.name}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.regionMetrics}>
-          <div className={styles.regionMetricBox}>
-            <span>ET₀ Penman</span>
-            <strong>{REGIONS_DATA[selectedRegionIdx].et0Base} mm/d</strong>
-          </div>
-          <div className={styles.regionMetricBox}>
-            <span>Irrigation</span>
-            <strong>{REGIONS_DATA[selectedRegionIdx].irrigation}</strong>
-          </div>
-          <div className={styles.regionMetricBox}>
-            <span>Soil pH</span>
-            <strong>{REGIONS_DATA[selectedRegionIdx].soilPh}</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  // ==========================================================================
-  // 2. SCANNER CONTENT
-  // ==========================================================================
-  const renderScanContent = (isWeb: boolean) => (
-    <div className={`${styles.scannerContainer} ${isWeb ? styles.webTwoColLayout : ""}`}>
-      {/* Left Column: Viewfinder & Controls */}
-      <div>
-        {/* Organ Selector Row */}
-        <div className={styles.organSelectorRow}>
-          {["Auto", "Leaf", "Flower", "Fruit", "Bark"].map((org) => (
-            <button
-              key={org}
-              className={`${styles.organBtn} ${selectedOrgan === org ? styles.organBtnActive : ""}`}
-              onClick={() => setSelectedOrgan(org)}
-            >
-              {org}
-            </button>
-          ))}
-        </div>
-
-        {/* Camera Viewfinder */}
-        <div className={styles.viewfinderCard} style={isWeb ? { height: "300px" } : {}}>
-          <Image
-            src={customPhoto || selectedSpecimen.image}
-            alt="Specimen"
-            fill
-            className={styles.viewfinderImg}
-          />
-
-          {/* Targeting Reticle */}
-          <div className={styles.reticleOverlay}>
-            <div className={`${styles.reticleCorner} ${styles.cornerTL}`}></div>
-            <div className={`${styles.reticleCorner} ${styles.cornerTR}`}></div>
-            <div className={`${styles.reticleCorner} ${styles.cornerBL}`}></div>
-            <div className={`${styles.reticleCorner} ${styles.cornerBR}`}></div>
-            {isScanning && <div className={styles.laserSweep}></div>}
-          </div>
-
-          {/* Preset Specimen Switcher */}
-          <div className={styles.viewfinderPresetsBar}>
-            {FLORA_DATABASE.map((s) => (
-              <button
-                key={s.id}
-                className={`${styles.presetThumbBtn} ${selectedSpecimen.id === s.id && !customPhoto ? styles.presetThumbBtnActive : ""}`}
-                onClick={() => {
-                  setCustomPhoto(null);
-                  setSelectedSpecimen(s);
-                  setScanResult(null);
-                }}
-              >
-                <Image src={s.image} alt={s.scientific} width={38} height={38} style={{ objectFit: "cover" }} />
-              </button>
-            ))}
-            <button
-              className={styles.presetThumbBtn}
-              style={{ background: "#059669", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}
-              onClick={() => filePickerRef.current?.click()}
-              title="Upload photo"
-            >
-              <Upload size={16} />
-              <input
-                type="file"
-                ref={filePickerRef}
-                style={{ display: "none" }}
-                accept="image/*"
-                onChange={handlePhotoUpload}
-              />
-            </button>
+      {!identifyAvailable && !scanNotice && (
+        <div className={styles.diagnosticTraceBox}>
+          <div className={styles.traceRow}>
+            <AlertTriangle size={14} />
+            <span>
+              {simLang === "fr"
+                ? "L'identification photo nécessite une clé Pl@ntNet. Les autres fonctions marchent sans."
+                : "Photo identification needs a Pl@ntNet key. Everything else works without one."}
+            </span>
           </div>
         </div>
+      )}
 
-        {/* Primary Scan Button */}
-        <button
-          className={styles.scanActionBtn}
-          onClick={handleScanAction}
-          disabled={isScanning}
-        >
-          {isScanning ? (
-            <>
-              <RefreshCw size={18} style={{ animation: "spin 1s linear infinite" }} />
-              <span>Extracting Biochemical Features...</span>
-            </>
-          ) : (
-            <>
-              <Camera size={18} />
-              <span>Identify Specimen</span>
-            </>
-          )}
-        </button>
-      </div>
+      {scanNotice && (
+        <div className={styles.diagnosticTraceBox}>
+          <div className={styles.traceRow}>
+            <AlertTriangle size={14} />
+            <span>{scanNotice}</span>
+          </div>
+        </div>
+      )}
 
-      {/* Right Column: Diagnostic Result */}
-      <div>
-        {scanResult && !isScanning && (
-          <div className={styles.scanResultCard}>
-            <div className={styles.scanResultHeader}>
-              <div>
-                <span className={styles.confidenceBadge}>98.4% Match Pl@ntNet & Vision</span>
-                <h4 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0F172A", margin: "4px 0 2px 0" }}>
-                  {scanResult.scientific}
-                </h4>
-                <p style={{ fontSize: "0.8rem", color: "#64748B", margin: 0 }}>
-                  {scanResult.french} • {scanResult.arabic}
-                </p>
-              </div>
-              <CheckCircle2 size={24} color="#059669" />
+      {scanResult && (
+        <div className={styles.scanResultCard}>
+          <div className={styles.scanResultHeader}>
+            <div>
+              <div className={styles.spotlightName}>{scanResult.scientific_name}</div>
+              {(scanResult.french_name || scanResult.arabic_name) && (
+                <div className={styles.spotlightVernacular}>
+                  {[scanResult.arabic_name, scanResult.french_name].filter(Boolean).join(" • ")}
+                </div>
+              )}
             </div>
+            {scanResult.provider && (
+              <span className={styles.confidenceBadge}>{scanResult.provider}</span>
+            )}
+          </div>
 
-            <div className={styles.diagnosticTraceBox}>
-              <div className={styles.traceRow}>
-                <span className={styles.traceDot}></span>
-                <span>Tier 1: Pl@ntNet Multi-Organ API (98.4%)</span>
-              </div>
-              <div className={styles.traceRow}>
-                <span className={styles.traceDot}></span>
-                <span>Tier 2: Kindwise Vision AI (Confirmed)</span>
-              </div>
-              <div className={styles.traceRow}>
-                <span className={styles.traceDot}></span>
-                <span>Tier 3: SQLite FTS5 Herbarium (Synced)</span>
-              </div>
-            </div>
-
-            <div style={{ marginTop: "12px", background: "#f8fafc", padding: "12px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#059669", display: "block", marginBottom: "4px" }}>
-                BIOACTIVE COMPOUNDS
+          {/* Only a real score. There is no default here. */}
+          {typeof scanResult.match_score === "number" && (
+            <div className={styles.traceRow}>
+              <span className={styles.traceDot} />
+              <span>
+                {simLang === "fr" ? "Correspondance catalogue" : "Catalogue match"}:{" "}
+                {Math.round(scanResult.match_score)}%
               </span>
-              <p style={{ fontSize: "0.78rem", color: "#334155", margin: 0 }}>
-                {scanResult.bioactive}
-              </p>
             </div>
+          )}
 
-            <button
-              className={styles.openMonographBtn}
-              onClick={() => setSelectedPlant(scanResult)}
-              style={{ marginTop: "14px" }}
-            >
-              <span>View Clinical Monograph</span>
-              <ArrowRight size={14} />
-            </button>
+          <div className={styles.traceRow}>
+            <span className={styles.traceDot} />
+            <span>
+              {scanResult.found_local
+                ? simLang === "fr"
+                  ? "Fiche disponible dans le catalogue."
+                  : "Monograph available in the catalogue."
+                : scanResult.message ||
+                  (simLang === "fr"
+                    ? "Espèce reconnue mais absente du catalogue algérien."
+                    : "Recognised, but not in the Algerian catalogue.")}
+            </span>
           </div>
-        )}
-      </div>
+
+          {scanResult.plant && (
+            <button className={styles.openMonographBtn} onClick={() => setSelectedPlant(scanResult.plant)}>
+              <BookOpen size={14} />
+              {simLang === "fr" ? "Ouvrir la fiche" : "Open monograph"}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 
   // ==========================================================================
-  // 3. SEARCH / CATALOG CONTENT
+  // 3. SEARCH
   // ==========================================================================
   const renderSearchContent = (isWeb: boolean) => (
     <div className={styles.searchContainer}>
-      <span className={styles.searchHeaderPill}>
-        <ShieldCheck size={12} />
-        Embedded SQLite FTS5 • 155 Taxa
-      </span>
-
       <div className={styles.catalogSearchBar}>
-        <Search size={18} color="#059669" />
+        <Search size={15} />
         <input
-          type="text"
-          placeholder="Search scientific, French or Arabic name..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
           className={styles.catalogSearchInput}
+          value={searchQuery}
+          placeholder={simLang === "fr" ? "Nom latin, français ou arabe…" : "Latin, French or Arabic name…"}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && runSearch()}
         />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery("")}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "#64748B" }}
-          >
-            <X size={16} />
-          </button>
-        )}
       </div>
 
-      <div className={isWeb ? styles.webCatalogGrid : undefined} style={!isWeb ? { display: "flex", flexDirection: "column", gap: "10px" } : undefined}>
-        {filteredTaxa.map((plant) => (
-          <div
-            key={plant.id}
-            className={styles.spotlightCard}
-            onClick={() => setSelectedPlant(plant)}
-          >
-            <div className={styles.spotlightThumb}>
-              <Image src={plant.image} alt={plant.scientific} fill style={{ objectFit: "cover" }} />
-            </div>
-            <div className={styles.spotlightInfo}>
-              <span className={styles.spotlightFamily}>{plant.family}</span>
-              <h4 className={styles.spotlightName}>{plant.scientific}</h4>
-              <p className={styles.spotlightVernacular}>
-                {simLang === "ar" ? plant.arabic : plant.french}
-              </p>
-              <div className={styles.spotlightMoleculePill}>
-                <Sparkles size={10} color="#059669" />
-                <span>{plant.bioactive.split(",")[0]}</span>
-              </div>
-            </div>
-            <ChevronRight size={16} color="#94A3B8" />
+      <div className={styles.popularRow}>
+        <span className={styles.popularLabel}>{simLang === "fr" ? "Essayez" : "Try"}</span>
+        {QUICK_FILTERS.map((f) => (
+          <button key={f.query} className={styles.popularChip} onClick={() => runSearch(f.query)}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {searchLoading && <p className={styles.sectionSubtitle}>…</p>}
+      {searchError && (
+        <div className={styles.diagnosticTraceBox}>
+          <div className={styles.traceRow}>
+            <AlertTriangle size={14} />
+            <span>{searchError}</span>
           </div>
+        </div>
+      )}
+
+      {/* A real empty result, not a nearest guess. */}
+      {searched && !searchLoading && !searchError && searchResults.length === 0 && (
+        <div className={styles.diagnosticTraceBox}>
+          <div className={styles.traceRow}>
+            <span className={styles.traceDot} />
+            <span>
+              {simLang === "fr"
+                ? `Aucune plante ne correspond à « ${searchQuery} » dans le catalogue.`
+                : `No plant in the catalogue matches “${searchQuery}”.`}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className={`${styles.webSpotlightGrid} ${isWeb ? styles.webCatalogGrid : ""}`}>
+        {searchResults.map((p: any) => (
+          <button key={p.id} className={styles.spotlightCard} onClick={() => setSelectedPlant(p)}>
+            <div className={styles.spotlightInfo}>
+              <div className={styles.spotlightName}>{p.scientific_name}</div>
+              <div className={styles.spotlightVernacular}>{plantLabel(p)}</div>
+              {p.family && <div className={styles.spotlightFamily}>{p.family}</div>}
+              {p.match_type && (
+                <span className={styles.spotlightMoleculePill}>{p.match_type}</span>
+              )}
+            </div>
+            <ChevronRight size={14} />
+          </button>
         ))}
       </div>
     </div>
   );
 
   // ==========================================================================
-  // 4. NEEDS & REMEDIES CONTENT
+  // 4. NEEDS
   // ==========================================================================
   const renderNeedsContent = (isWeb: boolean) => (
     <div className={styles.remediesContainer}>
       <div className={styles.sectionTitleRow}>
-        <h3 className={styles.sectionTitle}>Botanical Recommendations</h3>
-        <p className={styles.sectionSubtitle}>Targeted pharmacological synergies</p>
+        <HeartPulse size={15} />
+        <h3 className={styles.sectionTitle}>
+          {simLang === "fr" ? "Plantes par besoin" : "Plants by need"}
+        </h3>
       </div>
 
-      <div className={isWeb ? styles.webNeedsGrid : undefined}>
-        {AILMENTS_PRESETS.map((item) => {
-          const matched = FLORA_DATABASE.find((p) => p.id === item.plantId)!;
-          return (
-            <div
-              key={item.id}
-              className={styles.ailmentCard}
-              onClick={() => setSelectedPlant(matched)}
-            >
-              <div className={styles.ailmentCardHeader}>
-                <span className={styles.ailmentIcon}>{item.icon}</span>
-                <div style={{ flex: 1 }}>
-                  <h4 className={styles.ailmentCardTitle}>
-                    {simLang === "ar" ? item.labelAr : simLang === "fr" ? item.labelFr : item.label}
-                  </h4>
-                  <p className={styles.ailmentPlantMatch}>
-                    🌿 {matched.scientific} ({matched.french})
-                  </p>
-                </div>
-                <ChevronRight size={16} color="#94A3B8" />
-              </div>
-              <div className={styles.ailmentProtocolBox}>
-                <strong>Protocol: </strong> {item.protocol}
-              </div>
-            </div>
-          );
-        })}
+      <div className={styles.regionChips}>
+        {needs.map((n: any) => (
+          <button
+            key={n.key}
+            className={`${styles.regionChip} ${selectedNeed === n.key ? styles.regionChipActive : ""}`}
+            onClick={() => setSelectedNeed(n.key)}
+          >
+            {simLang === "ar" ? n.label_ar : simLang === "fr" ? n.label_fr : n.label_en}
+          </button>
+        ))}
       </div>
+
+      {needLoading && <p className={styles.sectionSubtitle}>…</p>}
+      {needError && (
+        <div className={styles.diagnosticTraceBox}>
+          <div className={styles.traceRow}>
+            <AlertTriangle size={14} />
+            <span>{needError}</span>
+          </div>
+        </div>
+      )}
+
+      <div className={`${styles.webNeedsGrid} ${isWeb ? styles.webNeedsGrid : ""}`}>
+        {needResults.map((r: any) => (
+          <div key={r.plant_id} className={styles.ailmentCard}>
+            <div className={styles.ailmentCardHeader}>
+              <div className={styles.ailmentCardTitle}>{r.accepted_name}</div>
+              <span className={styles.confidenceBadge}>{Math.round(r.score * 100)}%</span>
+            </div>
+            <div className={styles.ailmentPlantMatch}>
+              {[r.names?.ar, r.names?.fr].filter(Boolean).join(" • ") || r.family}
+            </div>
+
+            {/* What the ranking is based on: real activities and the study
+                behind them, not a written-out protocol. */}
+            {r.matched_activities?.length > 0 && (
+              <div className={styles.ailmentProtocolBox}>
+                <strong>{r.matched_activities.join(" · ")}</strong>
+                <div>
+                  {r.evidence_basis === "in_vivo"
+                    ? simLang === "fr" ? "Étude in vivo" : "In vivo study"
+                    : r.evidence_basis === "in_vitro"
+                    ? simLang === "fr" ? "Étude in vitro" : "In vitro study"
+                    : simLang === "fr" ? "Type d'étude non précisé" : "Study type unspecified"}
+                  {r.source_study ? ` — ${r.source_study}` : ""}
+                </div>
+              </div>
+            )}
+
+            {r.safety_banners?.length > 0 && (
+              <div className={styles.diagnosticTraceBox}>
+                <div className={styles.traceRow}>
+                  <AlertTriangle size={13} />
+                  <span>{r.safety_banners[0].note}</span>
+                </div>
+              </div>
+            )}
+
+            <button className={styles.openMonographBtn} onClick={() => setSelectedPlant({ id: r.plant_id, scientific_name: r.accepted_name, french_name: r.names?.fr, arabic_name: r.names?.ar, family: r.family, composition: r.composition_raw, part_used: r.part_used, safety_flags: r.safety_banners, activities: [] })}>
+              <BookOpen size={13} />
+              {simLang === "fr" ? "Détails" : "Details"}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {needExcluded > 0 && (
+        <p className={styles.sectionSubtitle}>
+          {simLang === "fr"
+            ? `${needExcluded} plante(s) écartée(s) par les filtres de sécurité.`
+            : `${needExcluded} plant(s) excluded by safety filters.`}
+        </p>
+      )}
+
+      {disclaimer && <p className={styles.monographText}>{disclaimer}</p>}
     </div>
   );
 
   // ==========================================================================
-  // 5. GARDEN & IRRIGATION CONTENT
+  // 5. GARDEN / AGRONOMY
   // ==========================================================================
   const renderGardenContent = (isWeb: boolean) => (
-    <div className={`${styles.gardenContainer} ${isWeb ? styles.webTwoColLayout : ""}`}>
-      {/* Left Column: Config & Sliders */}
-      <div>
-        <div className={styles.sectionTitleRow}>
-          <h3 className={styles.sectionTitle}>Precision Garden</h3>
-          <p className={styles.sectionSubtitle}>FAO-56 Penman Evapotranspiration Calculator</p>
-        </div>
-
-        <div className={styles.agriCard}>
-          <span className={styles.agriLabel}>Wilaya & Bioclimatic Zone</span>
-          <select
-            className={styles.agriSelect}
-            value={gardenWilayaIdx}
-            onChange={(e) => setGardenWilayaIdx(Number(e.target.value))}
-          >
-            {REGIONS_DATA.map((r, i) => (
-              <option key={i} value={i}>
-                {r.title} — {r.climate}
-              </option>
-            ))}
-          </select>
-
-          <span className={styles.agriLabel} style={{ marginTop: "10px" }}>
-            Target Crop (Kc)
-          </span>
-          <select
-            className={styles.agriSelect}
-            value={gardenCropIdx}
-            onChange={(e) => setGardenCropIdx(Number(e.target.value))}
-          >
-            {FLORA_DATABASE.map((c, i) => (
-              <option key={i} value={i}>
-                {c.scientific} ({c.french}) — Kc: {c.fao.kc}
-              </option>
-            ))}
-          </select>
-
-          <div className={styles.sliderRow}>
-            <div className={styles.sliderHeader}>
-              <span>Ambient Temperature</span>
-              <strong>{ambientTemp}°C</strong>
-            </div>
-            <input
-              type="range"
-              min="10"
-              max="45"
-              value={ambientTemp}
-              onChange={(e) => setAmbientTemp(Number(e.target.value))}
-              className={styles.sliderInput}
-            />
-          </div>
-
-          <div className={styles.sliderRow}>
-            <div className={styles.sliderHeader}>
-              <span>Solar Radiation</span>
-              <strong>{sunHours} h/day</strong>
-            </div>
-            <input
-              type="range"
-              min="4"
-              max="14"
-              value={sunHours}
-              onChange={(e) => setSunHours(Number(e.target.value))}
-              className={styles.sliderInput}
-            />
-          </div>
-
-          <div className={styles.sliderRow}>
-            <div className={styles.sliderHeader}>
-              <span>Soil Moisture</span>
-              <strong>{soilMoisture}%</strong>
-            </div>
-            <input
-              type="range"
-              min="10"
-              max="90"
-              value={soilMoisture}
-              onChange={(e) => setSoilMoisture(Number(e.target.value))}
-              className={styles.sliderInput}
-            />
-          </div>
-        </div>
+    <div className={styles.gardenContainer}>
+      <div className={styles.sectionTitleRow}>
+        <Sprout size={15} />
+        <h3 className={styles.sectionTitle}>
+          {simLang === "fr" ? "Agronomie de précision" : "Precision agronomy"}
+        </h3>
       </div>
 
-      {/* Right Column: Agronomic Telemetry Output */}
-      <div>
-        <div className={styles.waterResultCard} style={isWeb ? { marginTop: "42px" } : {}}>
-          <div>
-            <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#059669", letterSpacing: "0.04em" }}>
-              DAILY WATER REQUIREMENT (ETc)
-            </span>
-            <h2 className={styles.waterValueBig}>
-              {waterNeedLiters} <small>L / plant / day</small>
-            </h2>
+      <div className={styles.regionChips}>
+        {REGIONS.map((r, i) => (
+          <button
+            key={r.name}
+            className={`${styles.regionChip} ${regionIdx === i ? styles.regionChipActive : ""}`}
+            onClick={() => setRegionIdx(i)}
+          >
+            {r.name}
+          </button>
+        ))}
+      </div>
+
+      <div className={styles.agriCard}>
+        <label className={styles.agriLabel}>{simLang === "fr" ? "Espèce" : "Species"}</label>
+        <select
+          className={styles.agriSelect}
+          value={cropQuery}
+          onChange={(e) => setCropQuery(e.target.value)}
+        >
+          {crops.map((c: any) => (
+            <option key={c.key} value={c.names?.[0] || c.key}>
+              {c.names?.[0] || c.key}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {agroLoading && <p className={styles.sectionSubtitle}>…</p>}
+
+      {agroError && (
+        <div className={styles.diagnosticTraceBox}>
+          <div className={styles.traceRow}>
+            <AlertTriangle size={14} />
+            <span>{agroError}</span>
+          </div>
+        </div>
+      )}
+
+      {agro?.suitability && (
+        <div className={styles.regionCard}>
+          <div className={styles.sectionTitle}>
+            {region.title} — {agro.suitability.suitability_percent}%
+          </div>
+          <div className={styles.sectionSubtitle}>{agro.suitability.category_label}</div>
+
+          <div className={styles.regionMetrics}>
+            {Object.entries(agro.suitability.factors || {}).map(([key, f]: [string, any]) => (
+              <div key={key} className={styles.regionMetricBox}>
+                <span className={styles.agriLabel}>{key}</span>
+                <strong>
+                  {f.current_val} {f.unit}
+                </strong>
+                <span className={styles.sectionSubtitle}>
+                  {simLang === "fr" ? "Optimum" : "Optimal"}: {f.optimal}
+                </span>
+              </div>
+            ))}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
-            <div style={{ background: "#ffffff", padding: "10px", borderRadius: "12px", textAlign: "center", border: "1px solid #d1fae5" }}>
-              <span style={{ fontSize: "0.65rem", color: "#64748B", display: "block" }}>ET₀ Penman</span>
-              <strong style={{ fontSize: "0.9rem", color: "#0F172A" }}>{et0} mm/j</strong>
-            </div>
-            <div style={{ background: "#ffffff", padding: "10px", borderRadius: "12px", textAlign: "center", border: "1px solid #d1fae5" }}>
-              <span style={{ fontSize: "0.65rem", color: "#64748B", display: "block" }}>Coeff. Kc</span>
-              <strong style={{ fontSize: "0.9rem", color: "#0F172A" }}>{currentCrop.fao.kc}</strong>
-            </div>
-            <div style={{ background: "#ffffff", padding: "10px", borderRadius: "12px", textAlign: "center", border: "1px solid #d1fae5" }}>
-              <span style={{ fontSize: "0.65rem", color: "#64748B", display: "block" }}>Hydration</span>
-              <strong style={{ fontSize: "0.9rem", color: soilMoisture < 35 ? "#D97706" : "#059669" }}>
-                {soilMoisture < 35 ? "Deficit" : "Optimal"}
-              </strong>
-            </div>
-          </div>
-
-          <div style={{ marginTop: "14px", background: "#f0fdf4", padding: "12px", borderRadius: "12px", border: "1px solid #bbf7d0" }}>
-            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#166534", display: "block" }}>
-              FAO-56 Dual Kc Irrigation Advisory:
-            </span>
-            <p style={{ fontSize: "0.75rem", color: "#15803d", margin: "4px 0 0 0", lineHeight: 1.45 }}>
-              Calculated based on {currentWilaya.title} microclimatic station coefficients with localized evapotranspiration calibrated for {currentCrop.scientific}.
+          {agro.suitability.not_assessed?.length > 0 && (
+            <p className={styles.sectionSubtitle}>
+              {simLang === "fr" ? "Non évalué" : "Not assessed"}:{" "}
+              {agro.suitability.not_assessed.join(", ")}
             </p>
-          </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {agro?.irrigation && (
+        <div className={styles.waterResultCard}>
+          <Droplets size={16} />
+          <div className={styles.waterValueBig}>
+            {agro.irrigation.weekly_total_litres_m2} L/m²
+          </div>
+          <div className={styles.sectionSubtitle}>
+            {simLang === "fr" ? "Besoin sur 7 jours" : "Need over 7 days"} — Kc{" "}
+            {agro.irrigation.crop_coefficient_kc}
+          </div>
+          {agro.irrigation.daily_plan?.map((d: any) => (
+            <div key={d.date} className={styles.traceRow}>
+              <span className={styles.traceDot} />
+              <span>
+                {d.date} — ET₀ {d.et0_mm} mm · {simLang === "fr" ? "pluie" : "rain"} {d.rain_mm} mm
+                · {d.water_need_litres_per_m2} L/m²
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 
   // ==========================================================================
-  // 6. CLINICAL MONOGRAPH MODAL
+  // 6. MONOGRAPH MODAL
   // ==========================================================================
   const renderMonographModal = (isWeb: boolean) => {
     if (!selectedPlant) return null;
+    const p = selectedPlant;
     return (
-      <div className={isWeb ? styles.webModalOverlay : styles.modalOverlay}>
-        <div className={isWeb ? styles.webModalSheet : styles.modalSheet}>
+      <div
+        className={isWeb ? styles.webModalOverlay : styles.modalOverlay}
+        onClick={() => setSelectedPlant(null)}
+      >
+        <div
+          className={isWeb ? styles.webModalSheet : styles.modalSheet}
+          onClick={(e) => e.stopPropagation()}
+        >
           <button className={styles.modalCloseBtn} onClick={() => setSelectedPlant(null)}>
-            <X size={18} />
+            <X size={16} />
           </button>
 
           <div className={styles.modalScroll}>
-            <div className={styles.modalHeroImg} style={isWeb ? { height: "220px" } : {}}>
-              <Image src={selectedPlant.image} alt={selectedPlant.scientific} fill style={{ objectFit: "cover" }} />
-            </div>
+            <h3 className={styles.monographHeading}>{p.scientific_name}</h3>
+            <p className={styles.monographText}>
+              {[p.arabic_name, p.french_name, p.family].filter(Boolean).join(" • ")}
+            </p>
 
-            <div>
-              <span style={{ fontSize: "0.68rem", fontWeight: 800, color: "#059669", textTransform: "uppercase" }}>
-                {selectedPlant.family} • {selectedPlant.grade}
-              </span>
-              <h3 style={{ fontSize: "1.3rem", fontWeight: 900, color: "#0F172A", margin: "2px 0" }}>
-                {selectedPlant.scientific}
-              </h3>
-              <p style={{ fontSize: "0.85rem", color: "#64748B", margin: 0 }}>
-                {selectedPlant.french} • {selectedPlant.arabic}
-              </p>
-            </div>
-
-            <div className={styles.monographCard}>
-              <div className={styles.monographHeading}>
-                <Sparkles size={16} color="#059669" />
-                <span>Principes Actifs & Métabolites</span>
-              </div>
-              <p className={styles.monographText}>{selectedPlant.bioactive}</p>
-            </div>
-
-            <div className={styles.monographCard}>
-              <div className={styles.monographHeading}>
-                <HeartPulse size={16} color="#0284C7" />
-                <span>Indications Thérapeutiques</span>
-              </div>
-              <p className={styles.monographText}>{selectedPlant.indication}</p>
-            </div>
-
-            <div className={styles.monographCard}>
-              <div className={styles.monographHeading}>
-                <Droplets size={16} color="#059669" />
-                <span>Préparation Galénique & Posologie</span>
-              </div>
-              <p className={styles.monographText}>
-                <strong>Mode: </strong>{selectedPlant.preparation}
-              </p>
-              <p className={styles.monographText} style={{ marginTop: "4px" }}>
-                <strong>Dose: </strong>{selectedPlant.dosage}
-              </p>
-            </div>
-
-            <div className={styles.monographCard} style={{ backgroundColor: "#FFFBEB", borderColor: "#FEF3C7" }}>
-              <div className={styles.monographHeading} style={{ color: "#D97706" }}>
-                <AlertTriangle size={16} color="#D97706" />
-                <span>Contre-indications & Précautions</span>
-              </div>
-              <p className={styles.monographText}>{selectedPlant.contraindications}</p>
-            </div>
-
-            <div className={styles.monographCard}>
-              <div className={styles.monographHeading}>
-                <Compass size={16} color="#7C3AED" />
-                <span>Exigences Bioclimatiques FAO</span>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: isWeb ? "repeat(3, 1fr)" : "1fr", gap: "6px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem" }}>
-                  <span style={{ color: "#64748B" }}>pH du sol:</span>
-                  <strong>{selectedPlant.fao.soilPh}</strong>
+            {p.part_used && (
+              <div className={styles.monographCard}>
+                <div className={styles.monographHeading}>
+                  {simLang === "fr" ? "Partie utilisée" : "Part used"}
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem" }}>
-                  <span style={{ color: "#64748B" }}>Pluviométrie:</span>
-                  <strong>{selectedPlant.fao.rainfall}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem" }}>
-                  <span style={{ color: "#64748B" }}>Température:</span>
-                  <strong>{selectedPlant.fao.tempRange}</strong>
-                </div>
+                <p className={styles.monographText}>{p.part_used}</p>
               </div>
-            </div>
+            )}
+
+            {p.composition && (
+              <div className={styles.monographCard}>
+                <div className={styles.monographHeading}>
+                  {simLang === "fr" ? "Composition rapportée" : "Reported composition"}
+                </div>
+                <p className={styles.monographText}>{p.composition}</p>
+              </div>
+            )}
+
+            {p.activities?.length > 0 && (
+              <div className={styles.monographCard}>
+                <div className={styles.monographHeading}>
+                  {simLang === "fr" ? "Activités documentées" : "Documented activities"}
+                </div>
+                {p.activities.map((a: any, i: number) => (
+                  <p key={i} className={styles.monographText}>
+                    • {a.label_fr || a.code}
+                    {a.evidence_basis ? ` (${a.evidence_basis})` : ""}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {p.safety_flags?.length > 0 && (
+              <div className={styles.monographCard}>
+                <div className={styles.monographHeading}>
+                  {simLang === "fr" ? "Sécurité" : "Safety"}
+                </div>
+                {p.safety_flags.map((f: any, i: number) => (
+                  <p key={i} className={styles.monographText}>
+                    • {f.note}
+                    {f.basis ? ` — ${f.basis}` : ""}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {/* No preparation or dosage is shown, because the catalogue does
+                not record any. The previous version printed invented
+                preparations, doses and contraindications per plant. */}
+            <p className={styles.monographText}>
+              {simLang === "fr"
+                ? "Ces informations proviennent d'études académiques et ne constituent pas un avis médical."
+                : "This information comes from academic studies and is not medical advice."}
+            </p>
           </div>
         </div>
       </div>
     );
   };
 
-  const selectedRegionIdx = gardenWilayaIdx;
-  const setSelectedRegionIdx = setGardenWilayaIdx;
-
-  // ==========================================================================
   // RENDER MAIN COMPONENT
   // ==========================================================================
   return (

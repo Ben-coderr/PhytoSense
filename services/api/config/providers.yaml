@@ -32,7 +32,11 @@ llm:
       priority: 1
       timeout_s: 25
       env_key: GEMINI_API_KEY
-      model: "gemini-3.8-flash"
+      # Set GEMINI_MODEL in .env to override. Google's IDs change often and
+      # the docs disagree between locales, so this is a conservatively chosen
+      # ID that is known to exist rather than the newest one. If it is
+      # rejected, the error names the IDs your key can actually use.
+      model: "gemini-2.5-flash"
       quota:
         per_minute: 15
         per_day: 1500
