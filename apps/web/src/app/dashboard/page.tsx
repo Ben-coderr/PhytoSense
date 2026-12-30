@@ -93,6 +93,15 @@ type SymptomOption = {
   label_ar: string;
 };
 
+// Labels for factors the API could not score. A factor that *was* scored
+// carries its own label from the API.
+const AGRONOMY_FACTOR_FALLBACK: Record<string, string> = {
+  precipitation: "pluviométrie annuelle",
+  soil_ph: "pH du sol",
+  temperature_min: "température minimale",
+  temperature_mean: "température moyenne",
+};
+
 const CATEGORY_ICONS: Record<string, string> = {
   skin: "\u2728",
   pain: "\ud83c\udf3f",
@@ -171,7 +180,9 @@ export default function Home() {
   const [selectedCrop, setSelectedCrop] = useState("Nigella sativa L.");
   const [cropLat, setCropLat] = useState("36.75");
   const [cropLon, setCropLon] = useState("3.06");
-  const [soilPh, setSoilPh] = useState("7.2");
+  // Empty by default: pH is scored only if the user has actually measured it.
+  // Pre-filling 7.2 made every result look as though a soil test had been done.
+  const [soilPh, setSoilPh] = useState("");
   const [agronomyResult, setAgronomyResult] = useState<any>(null);
   const [irrigationResult, setIrrigationResult] = useState<any>(null);
   const [calendarResult, setCalendarResult] = useState<any>(null);
@@ -406,6 +417,8 @@ export default function Home() {
             allergy_families: asteraceaeAllergy ? ["Asteraceae"] : [],
           },
           limit: 6,
+          // So the disclaimer and labels come back in the UI's language.
+          lang: language,
         }),
       });
       if (!res.ok) throw new Error(await describeError(res));
@@ -451,7 +464,11 @@ export default function Home() {
             scientific_name: selectedCrop,
             lat,
             lon,
-            soil_ph: parseFloat(soilPh) || 7.2,
+            // Omitted when blank, so the API reports it as not assessed
+            // rather than scoring an assumed value.
+            ...(soilPh.trim() !== "" && Number.isFinite(parseFloat(soilPh))
+              ? { soil_ph: parseFloat(soilPh) }
+              : {}),
           }),
         }),
         fetch(`/v1/cultivation/irrigation?${query}`),
@@ -1046,7 +1063,9 @@ export default function Home() {
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <label style={{ display: "block", fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "4px" }}>pH du sol</label>
+                <label style={{ display: "block", fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "4px" }}>
+                  pH du sol <span style={{ opacity: 0.65 }}>(optionnel, si mesuré)</span>
+                </label>
                 <input
                   type="number"
                   step="0.1"
@@ -1054,6 +1073,7 @@ export default function Home() {
                   max="11"
                   className="input-field"
                   value={soilPh}
+                  placeholder="non mesuré"
                   onChange={(e) => setSoilPh(e.target.value)}
                   style={{ width: "100%" }}
                 />
@@ -1101,7 +1121,7 @@ export default function Home() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "16px", marginBottom: "24px" }}>
                   {Object.entries(agronomyResult.factors ?? {}).map(([key, f]: [string, any]) => (
                     <div key={key} style={{ background: "rgba(2, 132, 199, 0.05)", padding: "16px", borderRadius: "12px", border: "1px solid rgba(2, 132, 199, 0.15)" }}>
-                      <p style={{ color: "#0284c7", fontWeight: 600, fontSize: "0.85rem", marginBottom: "6px" }}>{key}</p>
+                      <p style={{ color: "#0284c7", fontWeight: 600, fontSize: "0.85rem", marginBottom: "6px" }}>{f.label?.[language] ?? f.label?.fr ?? key}</p>
                       <p style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a" }}>
                         {Math.round(f.score * 100)}%
                       </p>
@@ -1115,10 +1135,18 @@ export default function Home() {
                   ))}
                 </div>
 
+                {agronomyResult.not_assessed?.length > 0 && (
+                  <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", fontStyle: "italic", marginBottom: "16px" }}>
+                    Non pris en compte dans ce score : {agronomyResult.not_assessed
+                      .map((k: string) => AGRONOMY_FACTOR_FALLBACK[k] ?? k)
+                      .join(", ")}.
+                  </p>
+                )}
+
                 {agronomyResult.limiting_factor && (
                   <div style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", padding: "14px 18px", borderRadius: "12px", marginBottom: "20px" }}>
                     <p style={{ fontWeight: 700, color: "#92400e", marginBottom: "4px" }}>
-                      Facteur limitant : {agronomyResult.limiting_factor.name}
+                      Facteur limitant : {agronomyResult.limiting_factor.label?.[language] ?? agronomyResult.limiting_factor.label?.fr ?? agronomyResult.limiting_factor.name}
                     </p>
                     <p style={{ fontSize: "0.9rem", color: "#334155" }}>
                       {agronomyResult.limiting_factor.detail}

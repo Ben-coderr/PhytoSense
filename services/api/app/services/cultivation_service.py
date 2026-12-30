@@ -9,6 +9,27 @@ from ..providers.agro.open_meteo import OpenMeteoProvider
 
 logger = logging.getLogger("phytosense.cultivation")
 
+FACTOR_LABELS = {
+    "temperature_min": {
+        "fr": "Température minimale", "en": "Minimum temperature", "ar": "أدنى درجة حرارة",
+    },
+    "temperature_mean": {
+        "fr": "Température moyenne", "en": "Mean temperature", "ar": "متوسط درجة الحرارة",
+    },
+    "precipitation": {
+        "fr": "Pluviométrie annuelle", "en": "Annual rainfall", "ar": "التساقط السنوي",
+    },
+    "soil_ph": {"fr": "pH du sol", "en": "Soil pH", "ar": "حموضة التربة"},
+}
+
+
+def factor_label(key: str, lang: str = "fr") -> str:
+    """The factor's name for display. The UI used to print the raw key."""
+    return (FACTOR_LABELS.get(key) or {}).get(lang) or (
+        (FACTOR_LABELS.get(key) or {}).get("fr") or key
+    )
+
+
 def trapezoid(x: float, a: float, b: float, c: float, d: float) -> float:
     """
     FAO-ECOCROP trapezoidal membership function:
@@ -162,6 +183,11 @@ class CultivationService:
                 "mitigation": "Amender le sol avec de la matière organique bien décomposée ou du compost.",
             }
 
+        for key, factor in factors.items():
+            factor["label"] = {
+                lang: factor_label(key, lang) for lang in ("fr", "en", "ar")
+            }
+
         # Limiting factor is the minimum score
         limiting_key = min(factors.keys(), key=lambda k: factors[k]["score"])
         limiting_factor = factors[limiting_key]
@@ -193,6 +219,7 @@ class CultivationService:
             "badge_color": badge_color,
             "limiting_factor": {
                 "name": limiting_key,
+                "label": {lang: factor_label(limiting_key, lang) for lang in ("fr", "en", "ar")},
                 "score": limiting_factor["score"],
                 "detail": f"{limiting_factor['current_val']} {limiting_factor['unit']} (Optimum: {limiting_factor['optimal']})",
                 "mitigation_tip": limiting_factor["mitigation"]

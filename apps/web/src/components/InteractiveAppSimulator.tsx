@@ -57,6 +57,13 @@ const REGIONS = [
   { name: "Biskra", title: "Biskra (Porte du Sahara)", lat: 34.85, lon: 5.73 },
 ];
 
+// Names for factors the API could not score, and so returned without a label.
+const FACTOR_FALLBACK: Record<string, Record<string, string>> = {
+  fr: { precipitation: "pluviométrie annuelle", soil_ph: "pH du sol" },
+  en: { precipitation: "annual rainfall", soil_ph: "soil pH" },
+  ar: { precipitation: "التساقط السنوي", soil_ph: "حموضة التربة" },
+};
+
 const QUICK_FILTERS = [
   { label: "Thyme (Zaatar)", query: "Thymus" },
   { label: "Lavender", query: "Lavandula" },
@@ -780,7 +787,9 @@ export default function InteractiveAppSimulator({
           <div className={styles.regionMetrics}>
             {Object.entries(agro.suitability.factors || {}).map(([key, f]: [string, any]) => (
               <div key={key} className={styles.regionMetricBox}>
-                <span className={styles.agriLabel}>{key}</span>
+                <span className={styles.agriLabel}>
+                  {f.label?.[simLang] ?? f.label?.fr ?? key}
+                </span>
                 <strong>
                   {f.current_val} {f.unit}
                 </strong>
@@ -794,7 +803,9 @@ export default function InteractiveAppSimulator({
           {agro.suitability.not_assessed?.length > 0 && (
             <p className={styles.sectionSubtitle}>
               {simLang === "fr" ? "Non évalué" : "Not assessed"}:{" "}
-              {agro.suitability.not_assessed.join(", ")}
+              {agro.suitability.not_assessed
+                .map((k: string) => FACTOR_FALLBACK[simLang]?.[k] ?? k)
+                .join(", ")}
             </p>
           )}
         </div>

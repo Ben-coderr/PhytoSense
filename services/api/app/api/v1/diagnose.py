@@ -34,6 +34,10 @@ def get_symptoms_list():
 @router.post("")
 def diagnose_plant_health(req: DiagnoseRequest):
     try:
-        return diagnose_symptoms(symptoms=req.symptoms, plant_name=req.plant_name)
+        return diagnose_symptoms(
+            symptoms=req.symptoms,
+            plant_name=req.plant_name,
+            lang=req.language or "fr",
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Diagnostic evaluation failed: {str(e)}")

@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 
+from ...domain import disclaimers
 from ...services.recommend_service import recommend_plants_for_need, load_ontology
 
 router = APIRouter(prefix="/recommend", tags=["recommend"])
@@ -9,12 +10,6 @@ router = APIRouter(prefix="/recommend", tags=["recommend"])
 # Returned with every recommendation. This endpoint ranks plants against health
 # needs and filters pregnancy/paediatric contraindications, so the output must
 # never be presented as clinical guidance.
-DISCLAIMER = (
-    "Information ethnobotanique issue d'études académiques algériennes, fournie à "
-    "titre éducatif. Ne remplace pas un avis médical. Consultez un professionnel de "
-    "santé avant tout usage thérapeutique, en particulier en cas de grossesse, "
-    "d'allaitement, chez l'enfant ou en cas de traitement en cours."
-)
 
 class Profile(BaseModel):
     pregnant: bool = False
@@ -66,5 +61,5 @@ def recommend_plants(req: RecommendRequest):
         "total_matches": outcome["total_matches"],
         "unknown_needs": outcome["unknown_needs"],
         "message": outcome["message"],
-        "disclaimer": DISCLAIMER,
+        "disclaimer": disclaimers.therapeutic(req.lang or "fr"),
     }

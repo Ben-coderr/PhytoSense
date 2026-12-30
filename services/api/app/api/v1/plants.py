@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
 
+from ...domain import disclaimers
 from ...db import repository as repo
 from ...services.prediction_service import predict_plant_properties
 
@@ -45,15 +46,17 @@ def search_plants(
 
 
 @router.get("/{plant_id}")
-def get_plant_by_id(plant_id: int):
+def get_plant_by_id(plant_id: int, lang: str = "fr"):
     plant = repo.get_plant(plant_id)
     if not plant:
         raise HTTPException(status_code=404, detail="Plant not found")
-    return plant
+    # The monograph is a therapeutic surface: it lists activities and safety
+    # flags, so it carries the same disclaimer as the recommender.
+    return {**plant, "disclaimer": disclaimers.therapeutic(lang)}
 
 
 @router.get("/{plant_id}/predict")
-async def predict_plant(plant_id: int):
+async def predict_plant(plant_id: int, lang: str = "fr"):
     """
     Predict therapeutic activities from the plant's recorded chemistry.
 
@@ -77,6 +80,7 @@ async def predict_plant(plant_id: int):
         "sufficient_data": prediction.sufficient_data,
         "predicted_activities": prediction.predicted_activities,
         "reasoning": prediction.reasoning,
+        "disclaimer": disclaimers.prediction(lang),
         "based_on_compounds": prediction.based_on_compounds,
         "meta": result["meta"],
     }

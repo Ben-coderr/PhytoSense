@@ -290,3 +290,75 @@ def test_mobile_seed_matches_curated_catalogue():
         assert entry["accepted_name"] == plant["scientific_name"]
         assert len(entry["activities"]) == len(plant["activities"])
         assert len(entry["safety_flags"]) == len(plant["safety_flags"])
+
+
+# ---------------------------------------------------------------------------
+# Every therapeutic surface carries a disclaimer, in the language asked for
+# ---------------------------------------------------------------------------
+
+def test_therapeutic_surfaces_carry_a_disclaimer_in_each_language():
+    """
+    The catalogue is built from academic phytochemistry studies and holds no
+    doses. A ranked list of plants for a health need must say so, in the
+    language the UI is using -- only /v1/diagnose used to carry any disclaimer
+    at all, and only in French.
+    """
+    for lang in ("fr", "en", "ar"):
+        rec = client.post(
+            "/v1/recommend", json={"needs": ["skin.acne"], "limit": 1, "lang": lang}
+        )
+        assert rec.status_code == 200
+        assert rec.json()["disclaimer"].strip()
+
+        monograph = client.get(f"/v1/plants/1?lang={lang}")
+        assert monograph.status_code == 200
+        assert monograph.json()["disclaimer"].strip()
+
+        diag = client.post(
+            "/v1/diagnose",
+            json={"symptoms": ["white_spots"], "language": lang},
+        )
+        assert diag.status_code == 200
+        assert diag.json()["disclaimer"].strip()
+
+    # The three languages must actually differ, i.e. not silently fall back.
+    texts = {
+        lang: client.post(
+            "/v1/recommend", json={"needs": ["skin.acne"], "limit": 1, "lang": lang}
+        ).json()["disclaimer"]
+        for lang in ("fr", "en", "ar")
+    }
+    assert len(set(texts.values())) == 3
+
+
+def test_diagnosis_content_is_localised():
+    """
+    Descriptions, treatments and prevention used to come back in French
+    whatever the requested language, so the English and Arabic UIs showed
+    French prose in the middle of their own text.
+    """
+    bodies = {}
+    for lang in ("fr", "en", "ar"):
+        res = client.post(
+            "/v1/diagnose",
+            json={"symptoms": ["white_spots", "powdery_coating"], "language": lang},
+        )
+        assert res.status_code == 200
+        top = res.json()["results"][0]
+        bodies[lang] = (top["description"], tuple(top["organic_treatment"]), top["prevention"])
+
+    assert len({b[0] for b in bodies.values()}) == 3
+    assert len({b[1] for b in bodies.values()}) == 3
+    assert len({b[2] for b in bodies.values()}) == 3
+    # Arabic must actually be Arabic script.
+    assert any("\u0600" <= c <= "\u06FF" for c in bodies["ar"][0])
+
+
+def test_agronomy_factors_have_human_labels():
+    """The UI rendered raw keys such as 'temperature_min' to users."""
+    from app.services.cultivation_service import factor_label
+
+    for key in ("temperature_min", "temperature_mean", "precipitation", "soil_ph"):
+        for lang in ("fr", "en", "ar"):
+            label = factor_label(key, lang)
+            assert label and label != key
