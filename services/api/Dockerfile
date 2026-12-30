@@ -21,4 +21,5 @@ ENV PORT=8000
 
 EXPOSE 8000
 
-CMD ["python3", "-m", "uvicorn", "services.api.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Shell form on purpose: $PORT is injected by most hosts and must be honoured.
+CMD python3 -m uvicorn services.api.app.main:app --host 0.0.0.0 --port ${PORT:-8000}
