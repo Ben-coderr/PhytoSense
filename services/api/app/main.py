@@ -6,11 +6,7 @@ load_dotenv()
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .db.connection import engine, Base
 from .api.v1 import health, plants, identify, research, recommend, cultivation, sync, diagnose
-
-# Ensure database tables exist
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="PhytoSense v2 Resilient API",
@@ -20,7 +16,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # read-only public catalogue; no credentials are accepted
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -35,11 +31,6 @@ app.include_router(recommend.router, prefix="/v1")
 app.include_router(cultivation.router, prefix="/v1")
 app.include_router(sync.router, prefix="/v1")
 app.include_router(diagnose.router, prefix="/v1")
-
-# Backward-Compatibility Routers (Preserves existing web app routes at /api/plants/...)
-app.include_router(plants.router, prefix="/api")
-app.include_router(identify.router, prefix="/api/plants")
-app.include_router(research.router, prefix="/api/plants")
 
 @app.get("/")
 def root():

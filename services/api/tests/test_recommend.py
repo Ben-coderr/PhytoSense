@@ -67,6 +67,8 @@ def test_recommend_safety_allergy_exclusion():
     })
     data_allergy = res_allergy.json()
 
-    # Verify no Asteraceae plants appear in results
+    # Verify no Asteraceae plants appear in results.
+    # `family` is None for the few records whose source cell held prose rather
+    # than a family name, so guard rather than assuming a string.
     for plant in data_allergy["results"]:
-        assert "asteraceae" not in plant["family"].lower()
+        assert "asteraceae" not in (plant["family"] or "").lower()

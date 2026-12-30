@@ -1,199 +1,172 @@
-import json
-import sqlite3
-import yaml
-from pathlib import Path
-from typing import Dict, Any, List, Optional
-from ..providers.registry import llm_router
+"""
+Deterministic, explainable plant recommendation.
 
-ONTOLOGY_PATH = Path(__file__).resolve().parent.parent.parent / "config" / "need_ontology.yaml"
-curr_path = Path(__file__).resolve()
-possible_locations = [
-    curr_path.parents[4] / "data" / "curated" / "plants_v2.sqlite",
-    curr_path.parents[4] / "data" / "curated" / "plants.db",
-    curr_path.parents[2] / "plants_v2.sqlite",
-    curr_path.parent / "plants_v2.sqlite",
-]
-DB_PATH = None
-for loc in possible_locations:
-    if loc.exists():
-        DB_PATH = loc
-        break
-if not DB_PATH:
-    DB_PATH = curr_path.parents[4] / "data" / "curated" / "plants_v2.sqlite"
+Every number returned here is derived from the curated catalogue and the need
+ontology; nothing is modelled or guessed. Safety exclusions are applied before
+scoring, so a contraindicated plant can never surface however well it scores.
+"""
+
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import yaml
+
+from ..db import repository as repo
+
+ONTOLOGY_PATH = Path(__file__).resolve().parents[2] / "config" / "need_ontology.yaml"
+
+# Grades come from the source study's design. Until the pipeline derives them
+# per-record, every row carries 'C', so this weighting is deliberately flat
+# enough that it cannot masquerade as clinical evidence grading.
+EVIDENCE_WEIGHTS = {"A": 1.0, "B": 0.75, "C": 0.50, "D": 0.25}
+
+_ontology_cache: Optional[dict] = None
+
 
 def load_ontology() -> dict:
-    if ONTOLOGY_PATH.exists():
-        with open(ONTOLOGY_PATH, "r", encoding="utf-8") as f:
-            data = yaml.safe_load(f)
-            return data.get("needs", {})
-    return {}
+    global _ontology_cache
+    if _ontology_cache is None:
+        if ONTOLOGY_PATH.exists():
+            with open(ONTOLOGY_PATH, "r", encoding="utf-8") as f:
+                _ontology_cache = (yaml.safe_load(f) or {}).get("needs", {})
+        else:
+            _ontology_cache = {}
+    return _ontology_cache
 
-EVIDENCE_WEIGHTS = {"A": 1.0, "B": 0.75, "C": 0.50, "D": 0.25}
+
+def _target_weights(needs: List[str]) -> tuple[Dict[str, float], Optional[str], List[str]]:
+    """Merge the activity weights of every selected need, normalised to sum 1."""
+    ontology = load_ontology()
+    weights: Dict[str, float] = {}
+    route: Optional[str] = None
+    unknown: List[str] = []
+
+    for key in needs:
+        definition = ontology.get(key)
+        if not definition:
+            unknown.append(key)
+            continue
+        if route is None:
+            route = definition.get("route_preference", "any")
+        for code, weight in (definition.get("activities") or {}).items():
+            weights[code] = weights.get(code, 0.0) + weight
+
+    total = sum(weights.values())
+    if total > 0:
+        weights = {k: v / total for k, v in weights.items()}
+    return weights, route, unknown
+
 
 def recommend_plants_for_need(
     needs: List[str],
     profile: Optional[Dict[str, Any]] = None,
     route: Optional[str] = None,
     limit: int = 5,
-    lang: str = "fr"
+    lang: str = "fr",
 ) -> Dict[str, Any]:
-    """
-    Deterministic, explainable, and safety-hardened botanical recommendation engine.
-    Computes scores via multi-criteria activity matching and strictly enforces
-    contraindications (pregnancy, Asteraceae allergy, phototoxicity).
-    """
-    if profile is None:
-        profile = {}
+    profile = profile or {}
+    target_weights, ontology_route, unknown_needs = _target_weights(needs)
+    preferred_route = route or ontology_route
 
-    ontology = load_ontology()
-    target_weights: Dict[str, float] = {}
-    preferred_route = route
+    if not target_weights:
+        return {
+            "results": [],
+            "excluded_for_safety": 0,
+            "total_matches": 0,
+            "unknown_needs": unknown_needs,
+            "message": (
+                "No known need was selected. Call GET /v1/recommend/needs for valid keys."
+                if unknown_needs
+                else "No need selected."
+            ),
+        }
 
-    for need_key in needs:
-        need_def = ontology.get(need_key)
-        if need_def:
-            if not preferred_route:
-                preferred_route = need_def.get("route_preference", "any")
-            for act_code, weight in need_def.get("activities", {}).items():
-                target_weights[act_code] = target_weights.get(act_code, 0.0) + weight
+    is_pregnant = bool(profile.get("pregnant"))
+    is_child = bool(profile.get("child"))
+    allergies = [a.lower() for a in (profile.get("allergy_families") or [])]
 
-    # Normalize weights to sum to 1.0
-    total_w = sum(target_weights.values())
-    if total_w > 0:
-        target_weights = {k: v / total_w for k, v in target_weights.items()}
+    scored: List[Dict[str, Any]] = []
+    excluded = 0
 
-    if not DB_PATH or not DB_PATH.exists():
-        return {"results": [], "excluded_for_safety": 0, "total_matches": 0}
-
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-
-    # Fetch all plants with their activities and safety flags
-    cur.execute("""
-        SELECT p.id, p.accepted_name, p.family, p.region, p.part_used, p.composition_raw, p.activity_raw
-        FROM plant p
-    """)
-    plants_rows = cur.fetchall()
-
-    scored_candidates = []
-    excluded_count = 0
-
-    is_pregnant = profile.get("pregnant", False)
-    is_child = profile.get("child", False)
-    allergies = [a.lower() for a in profile.get("allergy_families", [])]
-
-    for row in plants_rows:
-        p_id, accepted_name, family, region, part_used, comp_raw, act_raw = row
-
-        # Fetch names
-        cur.execute("SELECT lang, name FROM plant_name WHERE plant_id = ?", (p_id,))
-        names_dict = {r[0]: r[1] for r in cur.fetchall()}
-
-        # Fetch safety flags
-        cur.execute("SELECT flag, severity, applies_to_route, note FROM safety_flag WHERE plant_id = ?", (p_id,))
-        safety_rows = cur.fetchall()
-
-        # Hard Safety Exclusion Filter
-        exclude_plant = False
+    for plant in repo.all_plants_with_context():
         banners = []
-        for flag, severity, applies_route, note in safety_rows:
-            # Check route compatibility
-            if applies_route and applies_route != "any" and preferred_route and preferred_route != "any":
-                if applies_route != preferred_route:
-                    continue
+        exclude = False
 
-            # Hard Contraindications
-            if flag == "pregnancy_avoid" and is_pregnant:
-                exclude_plant = True
-                break
-            if flag == "allergen_asteraceae" and "asteraceae" in allergies:
-                exclude_plant = True
-                break
-            if flag == "child_avoid" and is_child:
-                exclude_plant = True
-                break
+        for flag in plant["safety_flags"]:
+            applies = flag.get("route")
+            if (
+                applies
+                and applies != "any"
+                and preferred_route
+                and preferred_route != "any"
+                and applies != preferred_route
+            ):
+                continue
 
-            banners.append({
-                "flag": flag,
-                "severity": severity,
-                "note": note
-            })
+            name = flag["flag"]
+            if (
+                (name == "pregnancy_avoid" and is_pregnant)
+                or (name == "child_avoid" and is_child)
+                or (name == "allergen_asteraceae" and "asteraceae" in allergies)
+            ):
+                exclude = True
+                break
+            banners.append(flag)
 
-        if exclude_plant:
-            excluded_count += 1
+        if exclude:
+            excluded += 1
             continue
 
-        # Fetch activities for plant
-        cur.execute("""
-            SELECT a.code, pa.evidence_grade
-            FROM plant_activity pa
-            JOIN activity a ON a.id = pa.activity_id
-            WHERE pa.plant_id = ?
-        """, (p_id,))
-        act_rows = cur.fetchall()
-        plant_activities = {r[0]: r[1] for r in act_rows}
-
-        # Calculate S_activity
-        s_activity = 0.0
-        matched_activities = []
-        for act_code, weight in target_weights.items():
-            if act_code in plant_activities:
-                s_activity += weight
-                matched_activities.append(act_code)
-
-        if s_activity <= 0:
+        plant_activities = {a["code"]: a for a in plant["activities"]}
+        matched = [code for code in target_weights if code in plant_activities]
+        if not matched:
             continue
 
-        # Evidence score
-        evidence_grades = [plant_activities[a] for a in matched_activities]
-        best_grade = min(evidence_grades) if evidence_grades else "C"
+        s_activity = sum(target_weights[code] for code in matched)
+        grades = [plant_activities[c].get("evidence_grade") or "C" for c in matched]
+        best_grade = min(grades)
         s_evidence = EVIDENCE_WEIGHTS.get(best_grade, 0.5)
-
-        # Local Algerian flora bonus
-        s_local = 1.0
-
-        # Route compatibility score
         s_route = 1.0 if (not preferred_route or preferred_route == "any") else 0.8
 
-        final_score = (
-            0.50 * s_activity +
-            0.25 * s_evidence +
-            0.15 * s_local +
-            0.10 * s_route
+        # 0.50 activity match + 0.25 evidence + 0.15 local availability + 0.10 route.
+        # Every catalogue plant is Algerian, so the availability term is constant
+        # at 1.0 and shifts all scores equally rather than discriminating.
+        final_score = 0.50 * s_activity + 0.25 * s_evidence + 0.15 * 1.0 + 0.10 * s_route
+
+        scored.append(
+            {
+                "plant_id": plant["id"],
+                "accepted_name": plant["scientific_name"],
+                "names": {
+                    "la": plant["scientific_name"],
+                    "fr": plant["french_name"] or "",
+                    "ar": plant["arabic_name"] or "",
+                },
+                "family": plant["family"],
+                "score": round(final_score, 3),
+                "score_breakdown": {
+                    "activity_match": round(s_activity, 2),
+                    "evidence": round(s_evidence, 2),
+                    "local_availability": 1.0,
+                    "route_suitability": s_route,
+                },
+                "evidence_grade": best_grade,
+                "source_study": plant["source_study"],
+                "matched_activities": matched,
+                "part_used": plant["part_used"],
+                "composition_raw": plant["composition"],
+                "compounds": plant["compounds"],
+                "safety_banners": banners,
+                "region": plant["region"],
+            }
         )
 
-        scored_candidates.append({
-            "plant_id": p_id,
-            "accepted_name": accepted_name,
-            "names": {
-                "la": names_dict.get("la", accepted_name),
-                "fr": names_dict.get("fr", ""),
-                "ar": names_dict.get("ar", "")
-            },
-            "family": family,
-            "score": round(final_score, 3),
-            "score_breakdown": {
-                "activity_match": round(s_activity, 2),
-                "evidence": round(s_evidence, 2),
-                "local_availability": s_local,
-                "route_suitability": s_route
-            },
-            "evidence_grade": best_grade,
-            "matched_activities": matched_activities,
-            "part_used": part_used,
-            "composition_raw": comp_raw,
-            "safety_banners": banners,
-            "region": region
-        })
-
-    conn.close()
-
-    # Sort candidates by score descending
-    scored_candidates.sort(key=lambda x: x["score"], reverse=True)
-    top_results = scored_candidates[:limit]
+    scored.sort(key=lambda p: -p["score"])
 
     return {
-        "results": top_results,
-        "excluded_for_safety": excluded_count,
-        "total_matches": len(scored_candidates)
+        "results": scored[:limit],
+        "excluded_for_safety": excluded,
+        "total_matches": len(scored),
+        "unknown_needs": unknown_needs,
+        "message": None,
     }

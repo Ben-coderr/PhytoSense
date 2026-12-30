@@ -71,3 +71,6 @@ __pycache__/
 env/
 venv/
 
+
+# Local Python environment
+.venv/

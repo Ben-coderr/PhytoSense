@@ -32,14 +32,20 @@ class GeminiLLMProvider(Provider):
 
         try:
             if task == "predict":
-                tags = request.get("composition_tags", "None")
-                text = request.get("composition_text", "None")
+                compounds = ", ".join(request.get("compounds") or []) or "none recorded"
+                text = request.get("composition_text") or "none recorded"
+                name = request.get("scientific_name") or "unspecified"
                 prompt = (
                     "You are an expert phytochemist and pharmacologist.\n"
-                    "Based on the following chemical composition of a medicinal plant, "
-                    "predict its most likely therapeutic properties (biological activities).\n\n"
-                    f"Composition Tags: {tags}\n"
-                    f"Detailed Composition: {text}\n"
+                    "Predict the likely therapeutic activities of this medicinal plant "
+                    "from its recorded chemistry.\n"
+                    "Ground every prediction in the compounds listed. If the chemistry "
+                    "is absent or too vague to support a prediction, set sufficient_data "
+                    "to false and return an empty predicted_activities list rather than "
+                    "generic phytochemistry.\n\n"
+                    f"Plant: {name}\n"
+                    f"Recorded compound classes: {compounds}\n"
+                    f"Detailed composition text: {text}\n"
                 )
                 response = client.models.generate_content(
                     model=self.model,
@@ -50,7 +56,12 @@ class GeminiLLMProvider(Provider):
                         temperature=0.2,
                     ),
                 )
-                return AIPredictionResponse.model_validate_json(response.text)
+                prediction = AIPredictionResponse.model_validate_json(response.text)
+                # An empty activity list means "nothing to say", whatever the
+                # model set sufficient_data to.
+                if not prediction.predicted_activities:
+                    prediction.sufficient_data = False
+                return prediction
 
             elif task == "research_compounds":
                 scientific_name = request.get("scientific_name", "")

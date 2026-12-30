@@ -104,13 +104,22 @@ class OpenAICompatLLM(Provider):
         if task == "predict":
             system_msg = (
                 "You are an expert phytochemist and pharmacologist. "
-                "Analyze the provided plant chemical composition and return a JSON object with: "
-                "'predicted_activities' (list of strings) and 'reasoning' (a clear scientific paragraph). "
-                "Output ONLY valid JSON."
+                "Predict therapeutic activities from the plant chemistry given. "
+                "Return ONLY valid JSON with: 'predicted_activities' (list of strings), "
+                "'reasoning' (a clear scientific paragraph), 'based_on_compounds' "
+                "(the listed compounds you actually relied on), and 'sufficient_data' "
+                "(boolean). If the recorded chemistry is empty or too vague to support "
+                "any prediction, set sufficient_data to false and return an empty "
+                "predicted_activities list. Never pad the answer with generic "
+                "phytochemistry that is not grounded in the compounds supplied."
             )
-            tags = request.get("composition_tags", "None")
-            text = request.get("composition_text", "None")
-            user_msg = f"Composition Tags: {tags}\nDetailed Composition: {text}"
+            compounds = ", ".join(request.get("compounds") or []) or "none recorded"
+            text = request.get("composition_text") or "none recorded"
+            name = request.get("scientific_name") or "unspecified"
+            user_msg = (
+                f"Plant: {name}\nRecorded compound classes: {compounds}\n"
+                f"Detailed composition text: {text}"
+            )
             return system_msg, user_msg
 
         elif task == "research_compounds":
@@ -137,9 +146,16 @@ class OpenAICompatLLM(Provider):
 
     def _format_output(self, task: str, parsed: dict, request: dict) -> Any:
         if task == "predict":
+            activities = parsed.get("predicted_activities") or []
+            # Trust the model's own "not enough to go on" signal, and treat an
+            # empty activity list as the same thing regardless of what it said.
+            sufficient = bool(parsed.get("sufficient_data", True)) and bool(activities)
             return AIPredictionResponse(
-                predicted_activities=parsed.get("predicted_activities", []),
-                reasoning=parsed.get("reasoning", "Hypothèse pharmacologique déduite de la composition chimique."),
+                predicted_activities=activities if sufficient else [],
+                sufficient_data=sufficient,
+                based_on_compounds=parsed.get("based_on_compounds") or [],
+                reasoning=parsed.get("reasoning")
+                or "Le modèle n'a pas fourni de justification.",
             )
         elif task == "research_compounds":
             return parsed.get("researched_compounds", [])

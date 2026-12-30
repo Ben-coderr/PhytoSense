@@ -13,7 +13,8 @@ def test_health_endpoints():
     data = res_providers.json()
     assert "plant_id" in data
     assert "llm" in data
-    assert any(p["name"] == "gemini" for p in data["llm"])
+    # Deliberately does NOT require gemini: the suite must pass on a machine
+    # with no API keys. The rulebase is the only always-present provider.
     assert any(p["name"] == "rule_based" for p in data["llm"])
 
 def test_search_plant_endpoint():
@@ -29,11 +30,9 @@ def test_get_plant_by_id():
     assert res.status_code == 200
     assert res.json()["id"] == 1
 
-def test_legacy_routes_compatibility():
-    # Tests that the Next.js web app's legacy route /api/plants/search still works
-    res = client.get("/api/plants/search?q=Nigella")
-    assert res.status_code == 200
-    assert res.json()["found_local"] is True
+def test_legacy_routes_removed():
+    # The duplicated /api/* mirror of /v1/* is gone; one contract only.
+    assert client.get("/api/plants/search?q=Nigella").status_code == 404
 
 def test_sync_manifest_and_db():
     res = client.get("/v1/sync/manifest")

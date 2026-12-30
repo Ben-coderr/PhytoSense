@@ -24,8 +24,19 @@ class PlantSearchResponse(PlantResponse):
     similarity_score: float
 
 class AIPredictionResponse(BaseModel):
-    predicted_activities: List[str] = Field(description="Predicted biological/therapeutic activities.")
-    reasoning: str = Field(description="Scientific pharmacology justification.")
+    predicted_activities: List[str] = Field(
+        default_factory=list,
+        description="Predicted biological/therapeutic activities. Empty when the catalogue holds nothing to reason from.",
+    )
+    reasoning: str = Field(description="Why these activities were predicted, or why none could be.")
+    sufficient_data: bool = Field(
+        default=True,
+        description="False when no chemistry is recorded for this plant. Callers must show the gap, not fill it.",
+    )
+    based_on_compounds: List[str] = Field(
+        default_factory=list,
+        description="The recorded compounds the prediction actually used.",
+    )
 
 class SimilarPlant(BaseModel):
     name: str

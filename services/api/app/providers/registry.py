@@ -13,20 +13,39 @@ from .llm.gemini import GeminiLLMProvider
 from .llm.openai_compat import OpenAICompatLLM
 from .llm.rule_based import RuleBasedLLMProvider
 
+def is_valid_key(k: Optional[str]) -> bool:
+    """
+    A placeholder counts as no key at all.
+
+    `.env.example` ships values like `your_plantnet_api_key_here`, and copying
+    it to `.env` used to register the vision providers anyway. They then failed
+    with a 401 that read as "the service rejected your image" rather than
+    "you have not set a key yet".
+    """
+    if not k or not k.strip():
+        return False
+    v = k.strip().lower()
+    return not (v.startswith("your_") or v.endswith("_here") or v in {"changeme", "none", "null"})
+
+
 def create_plant_id_router() -> ProviderRouter:
     slots: list[Slot] = []
 
     # Pl@ntNet Primary (500 free requests/day)
-    plantnet_provider = PlantNetProvider(priority=1, timeout_s=12.0)
-    plantnet_breaker = CircuitBreaker(fail_threshold=3, base_cooldown=30.0)
-    plantnet_quota = QuotaTracker(per_minute=20, per_day=450)
-    slots.append(Slot(provider=plantnet_provider, breaker=plantnet_breaker, quota=plantnet_quota))
+    if is_valid_key(os.getenv("PLANTNET_API_KEY")):
+        slots.append(Slot(
+            provider=PlantNetProvider(priority=1, timeout_s=12.0),
+            breaker=CircuitBreaker(fail_threshold=3, base_cooldown=30.0),
+            quota=QuotaTracker(per_minute=20, per_day=450),
+        ))
 
     # Kindwise Secondary (Tier 2 Vision Failover)
-    kindwise_provider = KindwiseProvider(priority=2, timeout_s=12.0)
-    kindwise_breaker = CircuitBreaker(fail_threshold=3, base_cooldown=45.0)
-    kindwise_quota = QuotaTracker(per_minute=10, per_day=100)
-    slots.append(Slot(provider=kindwise_provider, breaker=kindwise_breaker, quota=kindwise_quota))
+    if is_valid_key(os.getenv("KINDWISE_API_KEY")):
+        slots.append(Slot(
+            provider=KindwiseProvider(priority=2, timeout_s=12.0),
+            breaker=CircuitBreaker(fail_threshold=3, base_cooldown=45.0),
+            quota=QuotaTracker(per_minute=10, per_day=100),
+        ))
 
     return ProviderRouter(
         capability="plant_id",
@@ -36,9 +55,6 @@ def create_plant_id_router() -> ProviderRouter:
 
 def create_llm_router() -> ProviderRouter:
     slots: list[Slot] = []
-
-    def is_valid_key(k: Optional[str]) -> bool:
-        return bool(k and k.strip() and not k.strip().startswith("your_"))
 
     # 1. Gemini (Priority 1 - Google GenAI)
     gemini_key = os.getenv("GEMINI_API_KEY")

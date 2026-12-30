@@ -6,8 +6,6 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 
 from ..providers.agro.open_meteo import OpenMeteoProvider
-from ..db.connection import get_db
-from sqlalchemy import text
 
 logger = logging.getLogger("phytosense.cultivation")
 

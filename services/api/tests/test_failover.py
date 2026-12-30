@@ -76,8 +76,9 @@ def test_router_failover_to_rule_based():
 
         req = {
             "task": "predict",
-            "composition_tags": "flavonoïde, polyphénol",
-            "composition_text": "Extrait aqueux riche en flavonoïdes"
+            "scientific_name": "Testus planta",
+            "compounds": ["flavonoïde", "polyphenol"],
+            "composition_text": "Extrait aqueux riche en flavonoïdes",
         }
 
         result = await router.run(req)
@@ -86,7 +87,10 @@ def test_router_failover_to_rule_based():
         assert result.provider == "rule_based"
         assert result.degraded is True
         assert result.attempts == 2
-        assert "Antioxydant majeur" in result.value.predicted_activities
+        assert "antioxydant" in result.value.predicted_activities
+        assert result.value.sufficient_data is True
+        # The prediction must name the compounds it actually used.
+        assert "flavonoïde" in result.value.based_on_compounds
         # The failing provider's breaker must now be OPEN
         assert failing_breaker.state == "open"
 

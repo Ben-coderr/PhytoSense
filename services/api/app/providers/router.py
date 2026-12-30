@@ -5,7 +5,14 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 import httpx
 
-from .base import Provider, ProviderError, RateLimited, BadResponse, AllProvidersFailed
+from .base import (
+    AllProvidersFailed,
+    BadResponse,
+    CapabilityNotSupported,
+    Provider,
+    ProviderError,
+    RateLimited,
+)
 from .breaker import CircuitBreaker
 from .quota import QuotaTracker
 
@@ -93,6 +100,14 @@ class ProviderRouter:
                     degraded=attempts > self.degraded_after,
                     latency_ms=latency_ms
                 )
+
+            except CapabilityNotSupported as err:
+                # Not a failure: this provider simply does not serve this task.
+                # Leave the breaker and health scores untouched so declining
+                # one capability never disables the ones it does serve.
+                attempts -= 1
+                errors.append((p.name, f"does not support this request: {err}"))
+                logger.info("Provider SKIPPED (unsupported): %s for %s", p.name, self.capability)
 
             except RateLimited as err:
                 latency_ms = (time.monotonic() - start_time) * 1000.0

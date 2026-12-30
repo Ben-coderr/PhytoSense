@@ -16,6 +16,18 @@ class BadResponse(ProviderError):
     """Raised when upstream returns malformed, unparseable, or invalid data."""
     pass
 
+class CapabilityNotSupported(ProviderError):
+    """
+    Raised when a provider cannot serve this *kind* of request at all.
+
+    Distinct from a failure: the deterministic rulebase can predict activities
+    from recorded chemistry but cannot invent literature research, and declining
+    that must not count against its circuit breaker — otherwise three refused
+    research calls would open the breaker and disable the prediction path that
+    does work.
+    """
+    pass
+
 class AllProvidersFailed(ProviderError):
     """Raised when all providers in the configured capability chain fail."""
     def __init__(self, errors: list[tuple[str, str]]):

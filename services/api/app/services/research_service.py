@@ -1,90 +1,113 @@
+"""
+Deep research: given a species absent from the catalogue, ask an AI provider for
+its known compounds, then cross-reference those against the curated Algerian
+catalogue to surface chemically similar local plants.
+
+The cross-reference step is real and deterministic. The compound-extraction step
+is not — it needs a model. Without one, this service raises; it never falls back
+to generic phytochemistry, which previously let "Plastic chair" return a full
+research dossier.
+"""
+
 import json
 import logging
-from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Dict
 
-from ..providers.registry import llm_router
+from ..db import repository as repo
 from ..domain.schemas import ResearchResponse, SimilarPlant
+from ..providers.base import AllProvidersFailed
+from ..providers.registry import llm_router
 
 logger = logging.getLogger("phytosense.research")
 
-def _load_local_plants_json() -> list[dict]:
-    project_root = Path(__file__).resolve().parent.parent.parent.parent
-    path = project_root / "data" / "curated" / "plants.json"
-    if not path.exists():
-        path = project_root / "plants.json"
-    if path.exists():
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return []
+
+class ResearchUnavailable(RuntimeError):
+    """No AI provider could supply the literature step."""
+
+
+def _find_similar_local_plants(compounds: list[str], limit: int = 5) -> list[dict[str, Any]]:
+    """Rank catalogue plants by how many of `compounds` they share."""
+    compounds_lower = [c.lower() for c in compounds if c]
+    if not compounds_lower:
+        return []
+
+    scored = []
+    for plant in repo.all_plants_with_context():
+        haystack = " ".join(
+            filter(None, [plant.get("composition"), ", ".join(plant.get("compounds") or [])])
+        ).lower()
+        shared = [c for c in compounds_lower if c in haystack]
+        if shared:
+            scored.append(
+                {
+                    "scientific_name": plant["scientific_name"],
+                    "composition": plant["composition"],
+                    "biological_activity": plant["biological_activity"],
+                    "shared": sorted(set(shared)),
+                    "score": len(set(shared)),
+                }
+            )
+
+    scored.sort(key=lambda p: -p["score"])
+    return scored[:limit]
+
 
 async def conduct_deep_research(scientific_name: str) -> Dict[str, Any]:
-    """
-    Two-tier Deep Research:
-    1. Extract active chemical compounds of unknown plant via LLM.
-    2. Cross-reference against local Algerian dataset to find top 5 chemically similar plants.
-    3. Synthesize pharmacological hypothesis.
-    """
-    # Step 1: Extract compounds
-    step1_res = await llm_router.run({
-        "task": "research_compounds",
-        "scientific_name": scientific_name
-    })
-    compounds: list[str] = step1_res.value
+    try:
+        step1 = await llm_router.run(
+            {"task": "research_compounds", "scientific_name": scientific_name}
+        )
+    except AllProvidersFailed as err:
+        raise ResearchUnavailable(
+            "Deep research needs an AI provider (GEMINI_API_KEY, GROQ_API_KEY, "
+            "OPENROUTER_API_KEY or MISTRAL_API_KEY). No offline substitute exists "
+            "for literature compound extraction."
+        ) from err
 
-    # Step 2: Cross-reference against local DB
-    plants_db = _load_local_plants_json()
-    scored_plants = []
-    compounds_lower = [c.lower() for c in compounds]
+    compounds: list[str] = step1.value or []
+    top_matches = _find_similar_local_plants(compounds)
 
-    for plant in plants_db:
-        score = 0
-        shared = []
-        plant_comp = str(plant.get("composition", "")).lower()
-        plant_tags = str(plant.get("composition_tags", "")).lower()
-
-        for c in compounds_lower:
-            if c in plant_comp or c in plant_tags:
-                score += 1
-                shared.append(c)
-
-        if score > 0:
-            scored_plants.append({
-                "scientific_name": plant.get("scientific_name"),
-                "composition": plant.get("composition"),
-                "biological_activity": plant.get("biological_activity"),
-                "score": score,
-                "shared": shared
-            })
-
-    scored_plants.sort(key=lambda x: x["score"], reverse=True)
-    top_matches = scored_plants[:5]
-
-    # Step 3: Pharmacological synthesis
     prompt = (
-        f"You are an expert pharmacognosist. I have a plant: {scientific_name}.\n"
-        f"Its active compounds are: {', '.join(compounds)}.\n\n"
-        "Here are the top most chemically similar plants from my local Algerian database:\n"
+        f"You are an expert pharmacognosist analysing: {scientific_name}.\n"
+        f"Its reported active compounds are: {', '.join(compounds) or 'unknown'}.\n\n"
+        "Chemically similar plants from the curated Algerian catalogue:\n"
         f"{json.dumps(top_matches, indent=2, ensure_ascii=False)}\n\n"
-        f"Based on the known therapeutic properties of these similar plants and your knowledge of the compounds, "
-        f"predict the therapeutic properties of {scientific_name} and explain the similarity matches.\n"
+        "Predict the therapeutic properties and explain each similarity match. "
+        "If the name given is not a plant, say so plainly and return empty lists."
     )
 
-    step3_res = await llm_router.run({
-        "task": "research_synthesis",
-        "prompt": prompt,
-        "scientific_name": scientific_name
-    })
+    try:
+        step3 = await llm_router.run(
+            {"task": "research_synthesis", "prompt": prompt, "scientific_name": scientific_name}
+        )
+    except AllProvidersFailed as err:
+        raise ResearchUnavailable(
+            "The AI provider became unavailable during synthesis."
+        ) from err
 
-    result: ResearchResponse = step3_res.value
+    result: ResearchResponse = step3.value
     result.scientific_name = scientific_name
     result.researched_compounds = compounds
+
+    # Replace whatever the model asserted about local plants with the real
+    # cross-reference, so this list always reflects the catalogue.
+    result.similar_local_plants = [
+        SimilarPlant(
+            name=m["scientific_name"],
+            shared_compounds=m["shared"],
+            match_reason=(
+                f"Partage {m['score']} classe(s) de composés avec {scientific_name} "
+                f"d'après la composition enregistrée au catalogue."
+            ),
+        )
+        for m in top_matches
+    ]
 
     return {
         "data": result,
         "meta": {
-            "provider": step3_res.provider,
-            "degraded": step3_res.degraded,
-            "latency_ms": step3_res.latency_ms
-        }
+            "provider": step3.provider,
+            "degraded": step3.degraded,
+            "latency_ms": step3.latency_ms,
+        },
     }
