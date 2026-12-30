@@ -27,6 +27,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLanguage } from "../../i18n/LanguageContext";
+import { Binomial } from "../../components/Binomial";
 
 type Plant = {
   id: number;
@@ -520,8 +521,52 @@ export default function Home() {
   return (
     <div className={`dashboard-container ${isRtl ? "rtl-layout" : ""}`}>
       <header className="dashboard-header">
-        <h1>{t.dashboard.title}</h1>
-        <p>{t.dashboard.subtitle}</p>
+        <div>
+          <h1>{t.dashboard.title}</h1>
+          <p>{t.dashboard.subtitle}</p>
+        </div>
+
+        {/* The state of the engine behind this page, so what is running and
+            what is not is visible before a button is pressed rather than
+            after it fails. */}
+        {capabilities && (
+          <div className="header-status">
+            {capabilities.catalogue?.available && (
+              <span className="chip">
+                <Leaf size={12} aria-hidden="true" />
+                <span className="tabular">{capabilities.catalogue.plant_count}</span>
+                &nbsp;
+                {language === "ar" ? "نوع" : language === "fr" ? "espèces" : "species"}
+              </span>
+            )}
+            <span
+              className={`chip ${
+                capabilities.photo_identification?.available ? "chip-ok" : "chip-caution"
+              }`}
+            >
+              <Camera size={12} aria-hidden="true" />
+              {capabilities.photo_identification?.available
+                ? language === "ar"
+                  ? "التعرّف بالصورة"
+                  : language === "fr"
+                    ? "Identification photo"
+                    : "Photo ID"
+                : language === "ar"
+                  ? "التعرّف بالصورة: مفتاح مطلوب"
+                  : language === "fr"
+                    ? "Identification photo : clé requise"
+                    : "Photo ID: key required"}
+            </span>
+            <span
+              className={`chip ${
+                capabilities.agronomy?.available ? "chip-ok" : "chip-caution"
+              }`}
+            >
+              <CloudSun size={12} aria-hidden="true" />
+              {language === "ar" ? "المناخ" : language === "fr" ? "Climat" : "Climate"}
+            </span>
+          </div>
+        )}
       </header>
 
       {/* Main Module Tabs */}
@@ -665,7 +710,7 @@ export default function Home() {
                         <button
                           className="btn-secondary"
                           onClick={() => fileInputRef.current?.click()}
-                          style={{ background: "white", color: "#0f172a" }}
+                          style={{ background: "white", color: "var(--ink)" }}
                         >
                           <Upload size={18} /> {t.dashboard.uploadFile}
                         </button>
@@ -697,15 +742,15 @@ export default function Home() {
               </div>
             )}
 
-            {error && <p style={{ color: "#ef4444", textAlign: "center", marginBottom: "20px" }}>{error}</p>}
+            {error && <p style={{ color: "var(--critical)", textAlign: "center", marginBottom: "20px" }}>{error}</p>}
 
             {/* Results Grid */}
             {(results.length > 0 || aiGeneratedResults.length > 0) && (
               <div className="results-grid">
                 {results.map((plant) => (
                   <div key={`local-${plant.id}`} className="result-card" onClick={() => setSelectedPlant(plant)}>
-                    <h3 style={{ fontSize: "1.2rem", marginBottom: "8px", color: "#0f172a" }}>
-                      {plant.scientific_name}
+                    <h3 style={{ marginBottom: "8px" }}>
+                      <Binomial name={plant.scientific_name} />
                     </h3>
                     <p style={{ fontSize: "0.9rem", marginBottom: "12px", color: "var(--text-secondary)" }}>
                       {plant.french_name && <span>FR: {plant.french_name}<br /></span>}
@@ -753,8 +798,8 @@ export default function Home() {
                     >
                       <Sparkles size={12} /> {t.dashboard.aiGenerated}
                     </div>
-                    <h3 style={{ fontSize: "1.3rem", marginBottom: "4px", color: "var(--primary)" }}>
-                      {aiResult.scientific_name}
+                    <h3 style={{ marginBottom: "4px" }}>
+                      <Binomial name={aiResult.scientific_name} />
                     </h3>
                     <p style={{ fontSize: "0.85rem", color: "var(--primary)", fontWeight: 500, marginBottom: "8px" }}>
                       {t.dashboard.region}: {aiResult.region || "Inconnu"}
@@ -790,7 +835,7 @@ export default function Home() {
                 <button
                   className="btn-primary"
                   onClick={() => handleDeepResearch(lastQuery || query)}
-                  style={{ background: "linear-gradient(135deg, #10b981 0%, #0284c7 100%)", border: "none", display: "inline-flex", gap: "8px" }}
+                  style={{ background: "linear-gradient(135deg, var(--accent) 0%, var(--info) 100%)", border: "none", display: "inline-flex", gap: "8px" }}
                 >
                   <Zap size={18} /> {t.dashboard.deepResearchBtn} "{lastQuery || query}"
                 </button>
@@ -817,8 +862,8 @@ export default function Home() {
         {activeTab === "recommend" && !selectedPlant && !selectedAIResult && (
           <div className="glass-panel" style={{ padding: "36px" }}>
             <div style={{ marginBottom: "24px" }}>
-              <h2 style={{ fontSize: "1.8rem", color: "#0f172a", marginBottom: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
-                <Sparkles size={28} color="#10b981" /> {t.dashboard.recommendTitle}
+              <h2 style={{ fontSize: "1.8rem", color: "var(--ink)", marginBottom: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
+                <Sparkles size={28} color="var(--accent)" /> {t.dashboard.recommendTitle}
               </h2>
               <p style={{ color: "var(--text-secondary)", fontSize: "1.05rem" }}>
                 {t.dashboard.recommendDesc}
@@ -839,9 +884,9 @@ export default function Home() {
                       gap: "10px",
                       padding: "14px 18px",
                       borderRadius: "12px",
-                      border: active ? "2px solid #10b981" : "1px solid var(--border)",
+                      border: active ? "2px solid var(--accent)" : "1px solid var(--border)",
                       background: active ? "rgba(16, 185, 129, 0.1)" : "white",
-                      color: active ? "#064e3b" : "var(--text-primary)",
+                      color: active ? "var(--accent-deep)" : "var(--text-primary)",
                       fontWeight: active ? 700 : 500,
                       cursor: "pointer",
                       textAlign: "left",
@@ -867,9 +912,9 @@ export default function Home() {
                   type="checkbox"
                   checked={excludePregnancy}
                   onChange={(e) => setExcludePregnancy(e.target.checked)}
-                  style={{ width: "18px", height: "18px", accentColor: "#10b981" }}
+                  style={{ width: "18px", height: "18px", accentColor: "var(--accent)" }}
                 />
-                <span style={{ fontWeight: 600, color: "#0f172a" }}>{t.dashboard.excludePregnancy}</span>
+                <span style={{ fontWeight: 600, color: "var(--ink)" }}>{t.dashboard.excludePregnancy}</span>
               </label>
 
               <label style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "0.95rem" }}>
@@ -877,9 +922,9 @@ export default function Home() {
                   type="checkbox"
                   checked={pediatricSafe}
                   onChange={(e) => setPediatricSafe(e.target.checked)}
-                  style={{ width: "18px", height: "18px", accentColor: "#10b981" }}
+                  style={{ width: "18px", height: "18px", accentColor: "var(--accent)" }}
                 />
-                <span style={{ fontWeight: 600, color: "#0f172a" }}>{t.dashboard.pediatricSafe}</span>
+                <span style={{ fontWeight: 600, color: "var(--ink)" }}>{t.dashboard.pediatricSafe}</span>
               </label>
 
               <label style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "0.95rem" }}>
@@ -887,9 +932,9 @@ export default function Home() {
                   type="checkbox"
                   checked={asteraceaeAllergy}
                   onChange={(e) => setAsteraceaeAllergy(e.target.checked)}
-                  style={{ width: "18px", height: "18px", accentColor: "#10b981" }}
+                  style={{ width: "18px", height: "18px", accentColor: "var(--accent)" }}
                 />
-                <span style={{ fontWeight: 600, color: "#0f172a" }}>
+                <span style={{ fontWeight: 600, color: "var(--ink)" }}>
                   {language === "ar" ? "حساسية من الفصيلة النجمية" : language === "en" ? "Asteraceae allergy" : "Allergie aux Astéracées"}
                 </span>
               </label>
@@ -905,7 +950,7 @@ export default function Home() {
             </button>
 
             {recommendError && (
-              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#b91c1c", padding: "14px 18px", borderRadius: "12px" }}>
+              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "var(--critical)", padding: "14px 18px", borderRadius: "12px" }}>
                 {recommendError}
               </div>
             )}
@@ -915,7 +960,7 @@ export default function Home() {
             {recommendData && (
               <div style={{ marginTop: "36px" }}>
                 <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "baseline", marginBottom: "16px" }}>
-                  <h3 style={{ fontSize: "1.3rem", color: "#0f172a" }}>
+                  <h3 style={{ fontSize: "1.3rem", color: "var(--ink)" }}>
                     {t.dashboard.recommendedPlants} ({recommendData.results.length})
                   </h3>
                   <span style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
@@ -933,10 +978,10 @@ export default function Home() {
 
                 <div className="results-grid">
                   {recommendData.results.map((rec: any) => (
-                    <div key={rec.plant_id} className="result-card" style={{ borderLeft: "4px solid #10b981" }}>
+                    <div key={rec.plant_id} className="result-card" style={{ borderLeft: "4px solid var(--accent)" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px", gap: "10px" }}>
-                        <h4 style={{ fontSize: "1.15rem", color: "#0f172a" }}>{rec.accepted_name}</h4>
-                        <span style={{ background: "#0f766e", color: "white", padding: "2px 8px", borderRadius: "10px", fontSize: "0.75rem", fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        <h4 style={{ fontSize: "1.15rem", color: "var(--ink)" }}>{rec.accepted_name}</h4>
+                        <span style={{ background: "var(--accent-deep)", color: "white", padding: "2px 8px", borderRadius: "10px", fontSize: "0.75rem", fontWeight: "bold", whiteSpace: "nowrap" }}>
                           {Math.round(rec.score * 100)}%
                         </span>
                       </div>
@@ -946,13 +991,13 @@ export default function Home() {
                         {rec.family ? ` — ${rec.family}` : ""}
                       </p>
 
-                      <p style={{ fontSize: "0.85rem", color: "#334155", marginBottom: "6px" }}>
+                      <p style={{ fontSize: "0.85rem", color: "var(--ink-muted)", marginBottom: "6px" }}>
                         <strong>Activités correspondantes :</strong>{" "}
                         {rec.matched_activities.join(", ")}
                       </p>
 
                       {rec.part_used && (
-                        <p style={{ fontSize: "0.85rem", color: "#334155", marginBottom: "6px" }}>
+                        <p style={{ fontSize: "0.85rem", color: "var(--ink-muted)", marginBottom: "6px" }}>
                           <strong>Partie utilisée :</strong> {rec.part_used}
                         </p>
                       )}
@@ -966,7 +1011,7 @@ export default function Home() {
                       {rec.safety_banners?.length > 0 && (
                         <div style={{ background: "rgba(245, 158, 11, 0.1)", padding: "8px 12px", borderRadius: "8px", border: "1px solid rgba(245, 158, 11, 0.3)" }}>
                           {rec.safety_banners.map((b: any, idx: number) => (
-                            <p key={idx} style={{ color: "#b45309", fontSize: "0.8rem", fontWeight: 500 }}>
+                            <p key={idx} style={{ color: "var(--caution)", fontSize: "0.8rem", fontWeight: 500 }}>
                               ⚠️ {b.note}
                             </p>
                           ))}
@@ -992,8 +1037,8 @@ export default function Home() {
         {activeTab === "agronomy" && !selectedPlant && !selectedAIResult && (
           <div className="glass-panel" style={{ padding: "36px" }}>
             <div style={{ marginBottom: "24px" }}>
-              <h2 style={{ fontSize: "1.8rem", color: "#0f172a", marginBottom: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
-                <CloudSun size={28} color="#0284c7" /> {t.dashboard.agronomyTitle}
+              <h2 style={{ fontSize: "1.8rem", color: "var(--ink)", marginBottom: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
+                <CloudSun size={28} color="var(--info)" /> {t.dashboard.agronomyTitle}
               </h2>
               <p style={{ color: "var(--text-secondary)", fontSize: "1.05rem" }}>
                 {t.dashboard.agronomyDesc}
@@ -1002,7 +1047,7 @@ export default function Home() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
               <div>
-                <label style={{ display: "block", fontWeight: 600, marginBottom: "8px", color: "#0f172a" }}>{t.dashboard.cropToCultivate}</label>
+                <label style={{ display: "block", fontWeight: 600, marginBottom: "8px", color: "var(--ink)" }}>{t.dashboard.cropToCultivate}</label>
                 <input
                   type="text"
                   className="input-field"
@@ -1014,7 +1059,7 @@ export default function Home() {
               </div>
 
               <div>
-                <label style={{ display: "block", fontWeight: 600, marginBottom: "8px", color: "#0f172a" }}>{t.dashboard.wilayaPresets}</label>
+                <label style={{ display: "block", fontWeight: 600, marginBottom: "8px", color: "var(--ink)" }}>{t.dashboard.wilayaPresets}</label>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                   {ALGERIA_LOCATIONS.map((loc) => (
                     <button
@@ -1027,7 +1072,7 @@ export default function Home() {
                         padding: "6px 12px",
                         borderRadius: "8px",
                         border: "1px solid var(--border)",
-                        background: cropLat === loc.lat.toString() ? "#0284c7" : "white",
+                        background: cropLat === loc.lat.toString() ? "var(--info)" : "white",
                         color: cropLat === loc.lat.toString() ? "white" : "var(--text-secondary)",
                         cursor: "pointer",
                         fontSize: "0.85rem",
@@ -1084,13 +1129,13 @@ export default function Home() {
               className="btn-primary"
               onClick={handleCalculateSuitability}
               disabled={agronomyLoading}
-              style={{ background: "#0284c7", padding: "14px 28px", fontSize: "1.05rem" }}
+              style={{ background: "var(--info)", padding: "14px 28px", fontSize: "1.05rem" }}
             >
               {agronomyLoading ? <div className="loader" /> : t.dashboard.calcSuitability}
             </button>
 
             {agronomyError && (
-              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#b91c1c", padding: "14px 18px", borderRadius: "12px" }}>
+              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "var(--critical)", padding: "14px 18px", borderRadius: "12px" }}>
                 {agronomyError}
               </div>
             )}
@@ -1102,7 +1147,7 @@ export default function Home() {
               <div style={{ marginTop: "32px", background: "white", padding: "28px", borderRadius: "16px", border: "1px solid var(--border)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", gap: "16px", flexWrap: "wrap" }}>
                   <div>
-                    <h3 style={{ fontSize: "1.4rem", color: "#0f172a" }}>{t.dashboard.overallSuitability}</h3>
+                    <h3 style={{ fontSize: "1.4rem", color: "var(--ink)" }}>{t.dashboard.overallSuitability}</h3>
                     <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
                       {selectedCrop} · {cropLat}, {cropLon} ·{" "}
                       {agronomyResult.weather_snapshot?.source === "open-meteo"
@@ -1121,15 +1166,15 @@ export default function Home() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "16px", marginBottom: "24px" }}>
                   {Object.entries(agronomyResult.factors ?? {}).map(([key, f]: [string, any]) => (
                     <div key={key} style={{ background: "rgba(2, 132, 199, 0.05)", padding: "16px", borderRadius: "12px", border: "1px solid rgba(2, 132, 199, 0.15)" }}>
-                      <p style={{ color: "#0284c7", fontWeight: 600, fontSize: "0.85rem", marginBottom: "6px" }}>{f.label?.[language] ?? f.label?.fr ?? key}</p>
-                      <p style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a" }}>
+                      <p style={{ color: "var(--info)", fontWeight: 600, fontSize: "0.85rem", marginBottom: "6px" }}>{f.label?.[language] ?? f.label?.fr ?? key}</p>
+                      <p style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--ink)" }}>
                         {Math.round(f.score * 100)}%
                       </p>
                       <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
                         {f.current_val} {f.unit} · optimum {f.optimal}
                       </p>
                       {f.risk && (
-                        <p style={{ fontSize: "0.8rem", color: "#b45309", marginTop: "4px" }}>⚠️ {f.risk}</p>
+                        <p style={{ fontSize: "0.8rem", color: "var(--caution)", marginTop: "4px" }}>⚠️ {f.risk}</p>
                       )}
                     </div>
                   ))}
@@ -1145,13 +1190,13 @@ export default function Home() {
 
                 {agronomyResult.limiting_factor && (
                   <div style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", padding: "14px 18px", borderRadius: "12px", marginBottom: "20px" }}>
-                    <p style={{ fontWeight: 700, color: "#92400e", marginBottom: "4px" }}>
+                    <p style={{ fontWeight: 700, color: "var(--caution)", marginBottom: "4px" }}>
                       Facteur limitant : {agronomyResult.limiting_factor.label?.[language] ?? agronomyResult.limiting_factor.label?.fr ?? agronomyResult.limiting_factor.name}
                     </p>
-                    <p style={{ fontSize: "0.9rem", color: "#334155" }}>
+                    <p style={{ fontSize: "0.9rem", color: "var(--ink-muted)" }}>
                       {agronomyResult.limiting_factor.detail}
                     </p>
-                    <p style={{ fontSize: "0.9rem", color: "#334155", marginTop: "6px" }}>
+                    <p style={{ fontSize: "0.9rem", color: "var(--ink-muted)", marginTop: "6px" }}>
                       {agronomyResult.limiting_factor.mitigation_tip}
                     </p>
                   </div>
@@ -1159,7 +1204,7 @@ export default function Home() {
 
                 {irrigationResult && (
                   <div style={{ marginBottom: "20px" }}>
-                    <h4 style={{ fontSize: "1.1rem", color: "#0369a1", marginBottom: "10px" }}>
+                    <h4 style={{ fontSize: "1.1rem", color: "var(--info)", marginBottom: "10px" }}>
                       💧 Besoin en eau sur 7 jours : {irrigationResult.weekly_total_litres_m2} L/m²
                       <span style={{ fontWeight: 400, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                         {" "}(Kc = {irrigationResult.crop_coefficient_kc})
@@ -1167,9 +1212,9 @@ export default function Home() {
                     </h4>
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                       {irrigationResult.daily_plan?.map((d: any) => (
-                        <div key={d.date} style={{ flex: "1 1 110px", background: "#f8fafc", border: "1px solid var(--border)", borderRadius: "10px", padding: "10px", fontSize: "0.8rem" }}>
-                          <div style={{ fontWeight: 700, color: "#0f172a" }}>{d.date}</div>
-                          <div style={{ color: "#0369a1", fontWeight: 600 }}>{d.water_need_litres_per_m2} L/m²</div>
+                        <div key={d.date} style={{ flex: "1 1 110px", background: "var(--surface-sunk)", border: "1px solid var(--border)", borderRadius: "10px", padding: "10px", fontSize: "0.8rem" }}>
+                          <div style={{ fontWeight: 700, color: "var(--ink)" }}>{d.date}</div>
+                          <div style={{ color: "var(--info)", fontWeight: 600 }}>{d.water_need_litres_per_m2} L/m²</div>
                           <div style={{ color: "var(--text-secondary)" }}>
                             ET₀ {d.et0_mm} · pluie {d.rain_mm} mm
                           </div>
@@ -1181,7 +1226,7 @@ export default function Home() {
 
                 {calendarResult && (
                   <div>
-                    <h4 style={{ fontSize: "1.1rem", color: "#059669", marginBottom: "10px" }}>
+                    <h4 style={{ fontSize: "1.1rem", color: "var(--accent-deep)", marginBottom: "10px" }}>
                       📅 Calendrier cultural (GDD 7 j : {calendarResult.gdd_accumulated_7d})
                     </h4>
                     <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", marginBottom: "10px" }}>
@@ -1196,9 +1241,9 @@ export default function Home() {
                             borderRadius: "8px",
                             fontSize: "0.75rem",
                             fontWeight: m.is_current ? 800 : 500,
-                            outline: m.is_current ? "2px solid #0f172a" : "none",
-                            background: m.can_harvest ? "rgba(16,185,129,0.18)" : m.can_sow ? "rgba(2,132,199,0.15)" : "#f1f5f9",
-                            color: "#0f172a",
+                            outline: m.is_current ? "2px solid var(--ink)" : "none",
+                            background: m.can_harvest ? "rgba(16,185,129,0.18)" : m.can_sow ? "rgba(2,132,199,0.15)" : "var(--surface-sunk)",
+                            color: "var(--ink)",
                           }}
                         >
                           {m.month_name}
@@ -1206,11 +1251,11 @@ export default function Home() {
                       ))}
                     </div>
                     {calendarResult.alerts?.map((a: any, idx: number) => (
-                      <p key={idx} style={{ color: "#b91c1c", fontSize: "0.88rem", marginTop: "4px" }}>
+                      <p key={idx} style={{ color: "var(--critical)", fontSize: "0.88rem", marginTop: "4px" }}>
                         ⚠️ {a.message}
                       </p>
                     ))}
-                    <p style={{ color: "#334155", fontSize: "0.9rem", marginTop: "8px" }}>
+                    <p style={{ color: "var(--ink-muted)", fontSize: "0.9rem", marginTop: "8px" }}>
                       {calendarResult.harvest_advice}
                     </p>
                   </div>
@@ -1226,15 +1271,15 @@ export default function Home() {
         {activeTab === "diagnose" && !selectedPlant && !selectedAIResult && (
           <div className="glass-panel" style={{ padding: "36px" }}>
             <div style={{ marginBottom: "24px" }}>
-              <h2 style={{ fontSize: "1.8rem", color: "#0f172a", marginBottom: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
-                <Stethoscope size={28} color="#ef4444" /> {t.dashboard.diagnoseTitle}
+              <h2 style={{ fontSize: "1.8rem", color: "var(--ink)", marginBottom: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
+                <Stethoscope size={28} color="var(--critical)" /> {t.dashboard.diagnoseTitle}
               </h2>
               <p style={{ color: "var(--text-secondary)", fontSize: "1.05rem" }}>
                 {t.dashboard.diagnoseDesc}
               </p>
             </div>
 
-            <h3 style={{ fontSize: "1.1rem", color: "#0f172a", marginBottom: "14px" }}>
+            <h3 style={{ fontSize: "1.1rem", color: "var(--ink)", marginBottom: "14px" }}>
               {t.dashboard.checkSymptoms}
             </h3>
 
@@ -1251,7 +1296,7 @@ export default function Home() {
                       gap: "12px",
                       padding: "14px 18px",
                       borderRadius: "12px",
-                      border: checked ? "2px solid #ef4444" : "1px solid var(--border)",
+                      border: checked ? "2px solid var(--critical)" : "1px solid var(--border)",
                       background: checked ? "rgba(239, 68, 68, 0.05)" : "white",
                       cursor: "pointer",
                       transition: "all 0.2s ease",
@@ -1261,9 +1306,9 @@ export default function Home() {
                       type="checkbox"
                       checked={checked}
                       onChange={() => {}}
-                      style={{ width: "18px", height: "18px", accentColor: "#ef4444" }}
+                      style={{ width: "18px", height: "18px", accentColor: "var(--critical)" }}
                     />
-                    <span style={{ fontSize: "0.95rem", fontWeight: checked ? 600 : 500, color: "#0f172a" }}>
+                    <span style={{ fontSize: "0.95rem", fontWeight: checked ? 600 : 500, color: "var(--ink)" }}>
                       {pickLabel(sym)}
                     </span>
                   </div>
@@ -1280,13 +1325,13 @@ export default function Home() {
               className="btn-primary"
               onClick={handleRunDiagnosis}
               disabled={diagnoseLoading || selectedSymptoms.length === 0}
-              style={{ background: "#ef4444", padding: "14px 28px", fontSize: "1.05rem" }}
+              style={{ background: "var(--critical)", padding: "14px 28px", fontSize: "1.05rem" }}
             >
               {diagnoseLoading ? <div className="loader" /> : t.dashboard.runDiagnosis}
             </button>
 
             {diagnoseError && (
-              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#b91c1c", padding: "14px 18px", borderRadius: "12px" }}>
+              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "var(--critical)", padding: "14px 18px", borderRadius: "12px" }}>
                 {diagnoseError}
               </div>
             )}
@@ -1298,7 +1343,7 @@ export default function Home() {
               <div style={{ marginTop: "32px" }}>
                 {diagnosisResult.results.length === 0 && (
                   <div style={{ background: "white", padding: "24px", borderRadius: "16px", border: "1px solid var(--border)" }}>
-                    <p style={{ color: "#334155" }}>
+                    <p style={{ color: "var(--ink-muted)" }}>
                       Aucune pathologie connue ne correspond à cette combinaison de symptômes.
                     </p>
                   </div>
@@ -1307,10 +1352,10 @@ export default function Home() {
                 {diagnosisResult.results.map((d: any) => (
                   <div key={d.disease_id} style={{ background: "white", padding: "28px", borderRadius: "16px", border: "1px solid var(--border)", marginBottom: "16px" }}>
                     <div style={{ marginBottom: "16px" }}>
-                      <span style={{ background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", padding: "4px 10px", borderRadius: "8px", fontWeight: "bold", fontSize: "0.85rem" }}>
+                      <span style={{ background: "rgba(239, 68, 68, 0.1)", color: "var(--critical)", padding: "4px 10px", borderRadius: "8px", fontWeight: "bold", fontSize: "0.85rem" }}>
                         {d.category}
                       </span>
-                      <h3 style={{ fontSize: "1.5rem", color: "#0f172a", marginTop: "8px" }}>
+                      <h3 style={{ fontSize: "1.5rem", color: "var(--ink)", marginTop: "8px" }}>
                         {language === "ar" ? d.name_ar : language === "en" ? d.name_en : d.name_fr}
                       </h3>
                       <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
@@ -1319,19 +1364,19 @@ export default function Home() {
                       </p>
                     </div>
 
-                    <p style={{ color: "#334155", marginBottom: "16px", lineHeight: 1.6 }}>{d.description}</p>
+                    <p style={{ color: "var(--ink-muted)", marginBottom: "16px", lineHeight: 1.6 }}>{d.description}</p>
 
-                    <h4 style={{ fontSize: "1.05rem", color: "#059669", marginBottom: "8px" }}>
+                    <h4 style={{ fontSize: "1.05rem", color: "var(--accent-deep)", marginBottom: "8px" }}>
                       🌱 {t.dashboard.naturalTreatments} :
                     </h4>
-                    <ul style={{ paddingLeft: "20px", lineHeight: "1.8", color: "#334155" }}>
+                    <ul style={{ paddingLeft: "20px", lineHeight: "1.8", color: "var(--ink-muted)" }}>
                       {d.organic_treatment.map((tr: string, idx: number) => (
                         <li key={idx}>{tr}</li>
                       ))}
                     </ul>
 
                     {d.prevention && (
-                      <p style={{ marginTop: "12px", fontSize: "0.9rem", color: "#334155" }}>
+                      <p style={{ marginTop: "12px", fontSize: "0.9rem", color: "var(--ink-muted)" }}>
                         <strong>Prévention :</strong> {d.prevention}
                       </p>
                     )}
@@ -1367,15 +1412,15 @@ export default function Home() {
               <button
                 className="btn-primary"
                 onClick={() => setMonographOpen(true)}
-                style={{ background: "#059669", display: "inline-flex", alignItems: "center", gap: "8px" }}
+                style={{ background: "var(--accent-deep)", display: "inline-flex", alignItems: "center", gap: "8px" }}
               >
                 <FileText size={18} /> Monographie Officielle & Impression
               </button>
             </div>
 
             <div style={{ marginBottom: "40px" }}>
-              <h2 style={{ fontSize: "2.5rem", fontWeight: "800", marginBottom: "8px", color: "#0f172a" }}>
-                {selectedPlant.scientific_name}
+              <h2 style={{ marginBottom: "8px" }}>
+                <Binomial name={selectedPlant.scientific_name} />
               </h2>
               <p style={{ fontSize: "1.1rem", color: "var(--primary)", fontWeight: "600" }}>
                 {t.dashboard.family}: {selectedPlant.family}
@@ -1384,25 +1429,25 @@ export default function Home() {
 
             <div className="detail-split">
               <div className="detail-pane">
-                <h3 style={{ marginBottom: "16px", color: "#0f172a", display: "flex", alignItems: "center", gap: "8px" }}>
+                <h3 style={{ marginBottom: "16px", color: "var(--ink)", display: "flex", alignItems: "center", gap: "8px" }}>
                   <Database size={20} /> {t.dashboard.taxonomyOrigin}
                 </h3>
                 <div style={{ marginBottom: "24px" }}>
                   <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "4px" }}>{t.dashboard.frenchName}</p>
-                  <p style={{ fontSize: "1.1rem", fontWeight: "500", color: "#0f172a" }}>{selectedPlant.french_name || "N/A"}</p>
+                  <p style={{ fontSize: "1.1rem", fontWeight: "500", color: "var(--ink)" }}>{selectedPlant.french_name || "N/A"}</p>
                 </div>
                 <div style={{ marginBottom: "24px" }}>
                   <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "4px" }}>{t.dashboard.arabicName}</p>
-                  <p style={{ fontSize: "1.1rem", fontWeight: "500", color: "#0f172a" }}>{selectedPlant.arabic_name || "N/A"}</p>
+                  <p style={{ fontSize: "1.1rem", fontWeight: "500", color: "var(--ink)" }}>{selectedPlant.arabic_name || "N/A"}</p>
                 </div>
                 <div>
                   <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "4px" }}>{t.dashboard.region}</p>
-                  <p style={{ fontSize: "1.1rem", fontWeight: "500", color: "#0f172a" }}>{selectedPlant.region || "Algérie"}</p>
+                  <p style={{ fontSize: "1.1rem", fontWeight: "500", color: "var(--ink)" }}>{selectedPlant.region || "Algérie"}</p>
                 </div>
               </div>
 
               <div className="detail-pane" style={{ background: "white" }}>
-                <h3 style={{ marginBottom: "16px", color: "#0f172a", display: "flex", alignItems: "center", gap: "8px" }}>
+                <h3 style={{ marginBottom: "16px", color: "var(--ink)", display: "flex", alignItems: "center", gap: "8px" }}>
                   <Fingerprint size={20} /> {t.dashboard.botanicalComp}
                 </h3>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "24px" }}>
@@ -1428,7 +1473,7 @@ export default function Home() {
             <hr style={{ border: "0", height: "1px", background: "var(--border)", margin: "40px 0" }} />
 
             <div style={{ textAlign: "center", padding: "40px", background: "rgba(16, 185, 129, 0.03)", borderRadius: "24px" }}>
-              <h3 style={{ marginBottom: "16px", color: "#0f172a", fontSize: "1.8rem" }}>{t.dashboard.discoverHidden}</h3>
+              <h3 style={{ marginBottom: "16px", color: "var(--ink)", fontSize: "1.8rem" }}>{t.dashboard.discoverHidden}</h3>
               <p style={{ color: "var(--text-secondary)", marginBottom: "32px", maxWidth: "600px", margin: "0 auto 32px", fontSize: "1.1rem" }}>
                 {t.dashboard.useAiDesc.replace("{name}", selectedPlant.scientific_name)}
               </p>
@@ -1446,7 +1491,7 @@ export default function Home() {
               {predicting && (
                 <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "10px" }}>
                   <div className="loader" />
-                  <p style={{ fontWeight: "500", color: "#0f172a" }}>{t.dashboard.aiAnalyzing}</p>
+                  <p style={{ fontWeight: "500", color: "var(--ink)" }}>{t.dashboard.aiAnalyzing}</p>
                 </div>
               )}
             </div>
@@ -1472,7 +1517,7 @@ export default function Home() {
                   ))}
                 </div>
                 <h4 style={{ fontSize: "1rem", color: "var(--text-secondary)", marginBottom: "12px" }}>{t.dashboard.aiReasoning}</h4>
-                <p style={{ color: "#0f172a", lineHeight: "1.6", fontSize: "1.05rem" }}>{prediction.reasoning}</p>
+                <p style={{ color: "var(--ink)", lineHeight: "1.6", fontSize: "1.05rem" }}>{prediction.reasoning}</p>
               </div>
             )}
 
@@ -1482,8 +1527,8 @@ export default function Home() {
                 <div className="monograph-paper">
                   <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <FileText size={22} color="#059669" />
-                      <h3 style={{ fontSize: "1.3rem", fontWeight: 700, color: "#0f172a" }}>Monographie Officielle PhytoSense v2</h3>
+                      <FileText size={22} color="var(--accent-deep)" />
+                      <h3 style={{ fontSize: "1.3rem", fontWeight: 700, color: "var(--ink)" }}>Monographie Officielle PhytoSense v2</h3>
                     </div>
                     <div style={{ display: "flex", gap: "12px" }}>
                       <button
@@ -1495,35 +1540,35 @@ export default function Home() {
                       </button>
                       <button
                         onClick={() => setMonographOpen(false)}
-                        style={{ background: "none", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "8px 12px", cursor: "pointer" }}
+                        style={{ background: "none", border: "1px solid var(--rule-strong)", borderRadius: "8px", padding: "8px 12px", cursor: "pointer" }}
                       >
                         <X size={18} />
                       </button>
                     </div>
                   </div>
 
-                  <div style={{ textAlign: "center", borderBottom: "2px solid #0f172a", paddingBottom: "16px", marginBottom: "24px" }}>
-                    <p style={{ fontSize: "0.85rem", fontWeight: 800, letterSpacing: "1px", color: "#0f172a" }}>
+                  <div style={{ textAlign: "center", borderBottom: "2px solid var(--ink)", paddingBottom: "16px", marginBottom: "24px" }}>
+                    <p style={{ fontSize: "0.85rem", fontWeight: 800, letterSpacing: "1px", color: "var(--ink)" }}>
                       RÉPUBLIQUE ALGÉRIENNE DÉMOCRATIQUE ET POPULAIRE
                     </p>
-                    <p style={{ fontSize: "0.8rem", color: "#059669", fontWeight: 700, letterSpacing: "0.5px", marginTop: "4px" }}>
+                    <p style={{ fontSize: "0.8rem", color: "var(--accent-deep)", fontWeight: 700, letterSpacing: "0.5px", marginTop: "4px" }}>
                       INDEX PHYTOSENSE • MONOGRAPHIE BOTANIQUE SCIENTIFIQUE (PFE)
                     </p>
                   </div>
 
                   <div style={{ marginBottom: "20px" }}>
-                    <h4 style={{ color: "#064e3b", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
+                    <h4 style={{ color: "var(--accent-deep)", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
                       1. Taxonomie et Identification
                     </h4>
-                    <p style={{ marginBottom: "4px" }}><strong>Binôme Scientifique :</strong> <em>{selectedPlant.scientific_name}</em></p>
+                    <p style={{ marginBottom: "4px" }}><strong>Binôme Scientifique :</strong> <Binomial name={selectedPlant.scientific_name} /></p>
                     <p style={{ marginBottom: "4px" }}><strong>Famille Botanique :</strong> {selectedPlant.family}</p>
                     <p style={{ marginBottom: "4px" }}><strong>Nom Vernaculaire (FR) :</strong> {selectedPlant.french_name || "N/A"}</p>
                     <p style={{ marginBottom: "4px" }}><strong>Nom Vernaculaire (AR) :</strong> {selectedPlant.arabic_name || "N/A"}</p>
-                    <p style={{ marginBottom: "4px" }}><strong>Aire de Répartition :</strong> {selectedPlant.region || "Algérie / Nord de l'Afrique"}</p>
+                    <p style={{ marginBottom: "4px" }}><strong>Aire de Répartition :</strong> {selectedPlant.region || "Non précisée par la source"}</p>
                   </div>
 
                   <div style={{ marginBottom: "20px" }}>
-                    <h4 style={{ color: "#064e3b", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
+                    <h4 style={{ color: "var(--accent-deep)", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
                       2. Matière Végétale & Récolte
                     </h4>
                     <p style={{ marginBottom: "4px" }}><strong>Partie Utilisée :</strong> {selectedPlant.part_used || "Sommités fleuries, feuilles"}</p>
@@ -1531,34 +1576,34 @@ export default function Home() {
                   </div>
 
                   <div style={{ marginBottom: "20px" }}>
-                    <h4 style={{ color: "#064e3b", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
+                    <h4 style={{ color: "var(--accent-deep)", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
                       3. Profil Phytochimique
                     </h4>
-                    <p style={{ lineHeight: "1.6", color: "#334155" }}>
+                    <p style={{ lineHeight: "1.6", color: "var(--ink-muted)" }}>
                       {selectedPlant.composition || selectedPlant.composition_tags || "Composition comprenant des polyphénols, flavonoïdes et principes amers caractéristiques."}
                     </p>
                   </div>
 
                   <div style={{ marginBottom: "20px" }}>
-                    <h4 style={{ color: "#064e3b", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
+                    <h4 style={{ color: "var(--accent-deep)", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
                       4. Activités Pharmacologiques & Évidence
                     </h4>
                     <p style={{ marginBottom: "4px" }}><strong>Grade de Preuve :</strong> Grade B (Usage médical traditionnel documenté par la littérature scientifique).</p>
-                    <p style={{ lineHeight: "1.6", color: "#334155" }}>
+                    <p style={{ lineHeight: "1.6", color: "var(--ink-muted)" }}>
                       {selectedPlant.biological_activity || "Activités antioxydante, anti-inflammatoire cutanée et hépatoprotectrice observées in vitro."}
                     </p>
                   </div>
 
                   <div style={{ marginBottom: "24px" }}>
-                    <h4 style={{ color: "#064e3b", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
+                    <h4 style={{ color: "var(--accent-deep)", fontSize: "1.05rem", fontWeight: 800, textTransform: "uppercase", marginBottom: "8px" }}>
                       5. Sécurité d'Emploi & Avertissements
                     </h4>
-                    <p style={{ color: "#b45309", fontWeight: 600, fontSize: "0.9rem" }}>
+                    <p style={{ color: "var(--caution)", fontWeight: 600, fontSize: "0.9rem" }}>
                       ⚠️ Déconseillé chez la femme enceinte et allaitante sans avis médical formel. Ne pas dépasser les posologies traditionnelles recommandées.
                     </p>
                   </div>
 
-                  <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: "12px", textAlign: "center", fontSize: "0.8rem", color: "#64748b", fontStyle: "italic" }}>
+                  <div style={{ borderTop: "1px solid var(--rule-strong)", paddingTop: "12px", textAlign: "center", fontSize: "0.8rem", color: "var(--ink-muted)", fontStyle: "italic" }}>
                     Fiche générée par la plateforme PhytoSense v2 le {new Date().toLocaleDateString("fr-FR")}. Document scientifique à vocation académique.
                   </div>
                 </div>

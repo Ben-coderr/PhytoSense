@@ -1,243 +1,346 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight, Leaf, ShieldCheck, Search, Sparkles, BrainCircuit, ScanLine, Sprout, Smartphone } from "lucide-react";
-import { FaApple, FaGooglePlay } from "react-icons/fa";
+import { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  Camera,
+  CircleAlert,
+  Check,
+  FlaskConical,
+  Leaf,
+  Library,
+  Search,
+  Stethoscope,
+  CloudSun,
+} from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import InteractiveAppSimulator from "../components/InteractiveAppSimulator";
+import { Binomial } from "../components/Binomial";
+
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+const APK_URL =
+  "https://github.com/Ben-coderr/PhytoSense/releases/download/v2.0.0/PhytoSense-v2.0.0.apk";
+const REPO_URL = "https://github.com/Ben-coderr/PhytoSense";
+
+/**
+ * The counts below are the catalogue's real figures. They are shown at rest so
+ * the page is complete before any request finishes, then replaced by whatever
+ * the API reports, so they cannot drift away from the database.
+ */
+const FALLBACK_STATS = { plant_count: 155, activity_links: 253, safety_flags: 52 };
+
+type Stats = typeof FALLBACK_STATS;
+
+type Capability = { available: boolean };
+
+type Specimen = {
+  scientific_name: string;
+  family: string | null;
+  region: string | null;
+  part_used: string | null;
+  activities: { code: string; label_fr: string; label_en: string; label_ar: string }[];
+  compounds: string[];
+};
 
 export default function Home() {
-  const { t, isRtl } = useLanguage();
+  const { t, language, isRtl } = useLanguage();
+  const [stats, setStats] = useState<Stats>(FALLBACK_STATS);
+  const [caps, setCaps] = useState<Record<string, Capability> | null>(null);
+  const [specimen, setSpecimen] = useState<Specimen | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const res = await fetch(`${API}/v1/capabilities`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.catalogue?.plant_count) {
+          setStats({
+            plant_count: data.catalogue.plant_count,
+            activity_links: data.catalogue.activity_links,
+            safety_flags: data.catalogue.safety_flags,
+          });
+        }
+        setCaps(data);
+      } catch {
+        /* The page already shows the real figures; leave them as they are. */
+      }
+    })();
+
+    (async () => {
+      try {
+        const res = await fetch(`${API}/v1/plants/search?q=Thymus%20ciliatus&limit=1`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data.results?.[0]) setSpecimen(data.results[0]);
+      } catch {
+        /* The specimen card is omitted rather than filled with invented data. */
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const activityLabel = (a: Specimen["activities"][number]) =>
+    language === "ar" ? a.label_ar : language === "en" ? a.label_en : a.label_fr;
+
+  // A capability is shown as running only when the API says it is; before the
+  // first response, nothing claims to be live.
+  const statusOf = (key: string, assumeLive = false) => {
+    if (!caps) return assumeLive ? "live" : "unknown";
+    return caps[key]?.available ? "live" : "needs-key";
+  };
+
+  const CAPABILITIES = [
+    { icon: Search, title: t.landing.cap1Title, desc: t.landing.cap1Desc, key: "catalogue", assumeLive: true },
+    { icon: Library, title: t.landing.cap2Title, desc: t.landing.cap2Desc, key: "catalogue", assumeLive: true },
+    { icon: CloudSun, title: t.landing.cap3Title, desc: t.landing.cap3Desc, key: "agronomy", assumeLive: true },
+    { icon: Stethoscope, title: t.landing.cap4Title, desc: t.landing.cap4Desc, key: "catalogue", assumeLive: true },
+    { icon: Camera, title: t.landing.cap5Title, desc: t.landing.cap5Desc, key: "photo_identification" },
+    { icon: FlaskConical, title: t.landing.cap6Title, desc: t.landing.cap6Desc, key: "deep_research" },
+  ];
+
+  const STEPS = [
+    { title: t.landing.step1Title, desc: t.landing.step1Desc },
+    { title: t.landing.step2Title, desc: t.landing.step2Desc },
+    { title: t.landing.step3Title, desc: t.landing.step3Desc },
+  ];
 
   return (
-    <div className={`landing-wrapper ${isRtl ? 'rtl-layout' : ''}`}>
-      {/* Hero Section */}
-      <section className="hero-premium">
-        <div className="hero-content">
-          <motion.div 
-            className="hero-badge"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <Sparkles size={14} className="badge-icon" />
-            <span>{t.landing.badge}</span>
-          </motion.div>
-          
-          <motion.h1 
-            className="hero-headline"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
-            {t.landing.heroHeadline1} <br/>
-            <span className="text-gradient">{t.landing.heroHeadline2}</span>
-          </motion.h1>
-          
-          <motion.p 
-            className="hero-subheadline"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            {t.landing.heroSub}
-          </motion.p>
-          
-          <motion.div 
-            className="hero-actions"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-          >
-            <Link href="/dashboard" className="btn-premium">
-              {t.landing.launchBtn} <ArrowRight size={18} style={isRtl ? { transform: 'scaleX(-1)' } : {}} />
+    <div className={`landing-wrapper ${isRtl ? "rtl-layout" : ""}`}>
+      {/* Masthead -------------------------------------------------------- */}
+      <section className="hero">
+        <div>
+          <p className="hero-kicker">{t.landing.kicker}</p>
+          <h1>{t.landing.heroHeadline}</h1>
+          <p className="hero-lede">{t.landing.heroSub}</p>
+
+          <div className="hero-actions">
+            <Link href="/dashboard" className="btn-primary">
+              {t.landing.launchBtn}
+              <ArrowRight size={17} style={isRtl ? { transform: "scaleX(-1)" } : undefined} />
             </Link>
             <Link href="/demo" className="btn-secondary">
-              📱 {isRtl ? "تجربة التطبيق (iPhone)" : "Tester la Démo iPhone"}
+              {t.landing.demoBtn}
             </Link>
-          </motion.div>
-        </div>
-
-        <motion.div 
-          className="hero-visual"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-        >
-          <div className="visual-glow-backdrop"></div>
-          <Image 
-            src="/hero_imge_v2.png" 
-            alt="AI Plant Analysis" 
-            width={800} 
-            height={800} 
-            className="hero-image-premium"
-            priority
-          />
-        </motion.div>
-      </section>
-
-      {/* Features: Bento Grid */}
-      <section className="bento-section">
-        <div className="section-header">
-          <h2>{t.landing.bentoTitle}</h2>
-          <p>{t.landing.bentoSub}</p>
-        </div>
-
-        <div className="bento-grid">
-          {/* Large Card */}
-          <motion.div className="bento-card col-span-2 bento-primary" whileHover={{ y: -5 }}>
-            <div className="bento-content">
-              <BrainCircuit size={40} className="bento-icon" />
-              <h3>{t.landing.bento1Title}</h3>
-              <p>{t.landing.bento1Desc}</p>
-            </div>
-            <div className="bento-decoration decoration-1"></div>
-          </motion.div>
-
-          {/* Small Card 1 */}
-          <motion.div className="bento-card" whileHover={{ y: -5 }}>
-            <div className="bento-content">
-              <ScanLine size={32} className="bento-icon" />
-              <h3>{t.landing.bento2Title}</h3>
-              <p>{t.landing.bento2Desc}</p>
-            </div>
-          </motion.div>
-
-          {/* Small Card 2 */}
-          <motion.div className="bento-card" whileHover={{ y: -5 }}>
-            <div className="bento-content">
-              <Search size={32} className="bento-icon" />
-              <h3>{t.landing.bento3Title}</h3>
-              <p>{t.landing.bento3Desc}</p>
-            </div>
-          </motion.div>
-
-          {/* Medium Card */}
-          <motion.div className="bento-card col-span-2 row-span-1 horizontal-card" whileHover={{ y: -5 }}>
-            <div className="bento-content">
-              <ShieldCheck size={32} className="bento-icon" />
-              <div>
-                <h3>{t.landing.bento4Title}</h3>
-                <p>{t.landing.bento4Desc}</p>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* How it Works: Timeline */}
-      <section className="timeline-section">
-        <div className="section-header">
-          <h2>{t.landing.timelineTitle}</h2>
-          <p>{t.landing.timelineSub}</p>
-        </div>
-
-        <div className="timeline-container">
-          <div className="timeline-line"></div>
-          
-          <div className="timeline-step">
-            <div className="step-marker">1</div>
-            <div className="step-content">
-              <h3>{t.landing.step1Title}</h3>
-              <p>{t.landing.step1Desc}</p>
-            </div>
           </div>
 
-          <div className="timeline-step">
-            <div className="step-marker">2</div>
-            <div className="step-content">
-              <h3>{t.landing.step2Title}</h3>
-              <p>{t.landing.step2Desc}</p>
+          <dl className="stat-strip">
+            <div>
+              <dd className="stat-value">{stats.plant_count}</dd>
+              <dt className="stat-label">{t.landing.statSpecies}</dt>
             </div>
+            <div>
+              <dd className="stat-value">{stats.activity_links}</dd>
+              <dt className="stat-label">{t.landing.statActivities}</dt>
+            </div>
+            <div>
+              <dd className="stat-value">{stats.safety_flags}</dd>
+              <dt className="stat-label">{t.landing.statSafety}</dt>
+            </div>
+          </dl>
+        </div>
+
+        {/* A real record from the catalogue, in place of a stock photograph
+            of a plant the catalogue does not contain. */}
+        {specimen && (
+          <figure className="specimen" style={{ margin: 0 }}>
+            <div className="specimen-head">
+              <Binomial name={specimen.scientific_name} />
+              <Leaf size={17} style={{ color: "var(--accent)", flexShrink: 0 }} />
+            </div>
+            <div className="specimen-body">
+              {specimen.family && (
+                <div className="field">
+                  <span className="field-key">{t.landing.fieldFamily}</span>
+                  <span className="field-val">{specimen.family}</span>
+                </div>
+              )}
+              {specimen.part_used && (
+                <div className="field">
+                  <span className="field-key">{t.landing.fieldPart}</span>
+                  <span className="field-val">{specimen.part_used}</span>
+                </div>
+              )}
+              {specimen.activities.length > 0 && (
+                <div className="field">
+                  <span className="field-key">{t.landing.fieldActivity}</span>
+                  <span className="field-val chip-row">
+                    {specimen.activities.map((a) => (
+                      <span key={a.code} className="chip chip-ok">
+                        {activityLabel(a)}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              )}
+              {specimen.compounds.length > 0 && (
+                <div className="field">
+                  <span className="field-key">{t.landing.fieldCompounds}</span>
+                  <span className="field-val chip-row">
+                    {specimen.compounds.slice(0, 6).map((c) => (
+                      <span key={c} className="chip">
+                        {c}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              )}
+            </div>
+            <figcaption className="specimen-foot">{t.landing.specimenCaption}</figcaption>
+          </figure>
+        )}
+      </section>
+
+      {/* Capabilities ---------------------------------------------------- */}
+      <section className="band band-sunk">
+        <div className="band-inner">
+          <div className="section-header">
+            <h2>{t.landing.capTitle}</h2>
+            <p>{t.landing.capSub}</p>
           </div>
 
-          <div className="timeline-step">
-            <div className="step-marker">3</div>
-            <div className="step-content">
-              <h3>{t.landing.step3Title}</h3>
-              <p>{t.landing.step3Desc}</p>
-            </div>
+          <div className="cap-grid">
+            {CAPABILITIES.map((c) => {
+              const status = statusOf(c.key, c.assumeLive);
+              const Icon = c.icon;
+              return (
+                <article className="cap" key={c.title}>
+                  <Icon size={20} className="cap-icon" aria-hidden="true" />
+                  <h3>{c.title}</h3>
+                  <p>{c.desc}</p>
+                  <div className="cap-status">
+                    {status === "live" && (
+                      <span className="chip chip-ok">
+                        <Check size={12} aria-hidden="true" />
+                        {t.landing.capLive}
+                      </span>
+                    )}
+                    {status === "needs-key" && (
+                      <span className="chip chip-caution">
+                        <CircleAlert size={12} aria-hidden="true" />
+                        {t.landing.capNeedsKey}
+                      </span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Mobile App Section */}
-      <section id="mobile-app" className="mobile-app-section">
-        <div className="mobile-app-container">
-          <motion.div 
-            className="mobile-content"
-            initial={{ opacity: 0, x: isRtl ? 20 : -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <div className="badge-pill">{t.landing.mobileBadge}</div>
+      {/* How a query runs ------------------------------------------------ */}
+      <section className="band">
+        <div className="band-inner">
+          <div className="section-header">
+            <h2>{t.landing.stepsTitle}</h2>
+          </div>
+          <ol className="steps">
+            {STEPS.map((s, i) => (
+              <li className="step" key={s.title}>
+                <span className="step-num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Mobile ----------------------------------------------------------- */}
+      <section id="mobile-app" className="band band-sunk">
+        <div className="mobile-band">
+          <div className="mobile-copy">
             <h2>{t.landing.mobileTitle}</h2>
-            <p>
-              {t.landing.mobileDesc}
-            </p>
-            <div className="store-buttons" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <Link href="/demo" className="btn-premium" style={{ width: 'fit-content' }}>
-                📱 {isRtl ? "فتح التجربة التفاعلية الكاملة (iPhone & Web)" : "Ouvrir la Démo Complète (iPhone & Web)"}
+            <p>{t.landing.mobileDesc}</p>
+
+            <ul className="feature-list">
+              <li>
+                <Check size={14} aria-hidden="true" />
+                <span>{t.landing.mobileHonest1}</span>
+              </li>
+              <li>
+                <Check size={14} aria-hidden="true" />
+                <span>{t.landing.mobileHonest2}</span>
+              </li>
+              <li>
+                <CircleAlert size={14} aria-hidden="true" style={{ color: "var(--caution)" }} />
+                <span>{t.landing.mobileHonest3}</span>
+              </li>
+            </ul>
+
+            <div className="mobile-actions">
+              <Link href="/demo" className="btn-primary">
+                {t.landing.mobileDemoBtn}
               </Link>
-              <a 
-                href="https://github.com/Ben-coderr/PhytoSense/releases/download/v2.0.0/PhytoSense-v2.0.0.apk" 
-                className="btn-secondary"
-                style={{ width: 'fit-content' }}
-                download
-              >
-                ⬇️ {isRtl ? "تحميل تطبيق أندرويد المستقل (APK v2.0.0)" : "Télécharger l'APK Standalone (v2.0.0)"}
+              <a href={APK_URL} className="btn-secondary" download>
+                {t.landing.mobileApkBtn}
               </a>
             </div>
-          </motion.div>
-          
-          <motion.div 
-            className="mobile-visual"
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-          >
+          </div>
+
+          <div className="mobile-visual">
             <InteractiveAppSimulator compact={true} />
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      {/* Call To Action */}
-      <section className="cta-section">
-        <div className="cta-box">
-          <h2>{t.landing.ctaTitle}</h2>
-          <p>{t.landing.ctaDesc}</p>
-          <Link href="/dashboard" className="btn-premium btn-large">
-            {t.landing.startBtn}
+      {/* Closer ----------------------------------------------------------- */}
+      <section className="band">
+        <div className="closer">
+          <div>
+            <h2>{t.landing.ctaTitle}</h2>
+            <p>{t.landing.ctaDesc}</p>
+          </div>
+          <Link href="/dashboard" className="btn-primary btn-large">
+            {t.landing.ctaBtn}
+            <ArrowRight size={17} style={isRtl ? { transform: "scaleX(-1)" } : undefined} />
           </Link>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="footer-premium">
-        <div className="footer-content">
-          <div className="footer-brand">
-            <div className="logo-icon-wrapper" style={{ padding: '6px' }}>
-              <Leaf size={24} strokeWidth={2.5} />
+      {/* Footer ----------------------------------------------------------- */}
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <div>
+            <div className="footer-brand">
+              <Leaf size={20} strokeWidth={2} style={{ color: "var(--accent)" }} />
+              <span>PhytoSense</span>
             </div>
-            <span>PhytoSense</span>
+            <p className="footer-note">{t.landing.footerNote}</p>
           </div>
-          <div className="footer-links">
-            <a href="#">{(t.landing as any).footerAbout || 'About Us'}</a>
-            <a href="#">{(t.landing as any).footerResearch || 'Research'}</a>
-            <a href="#mobile-app">{(t.landing as any).footerMobileApp || 'Mobile App'}</a>
-            <a href="#">{(t.landing as any).footerApiDocs || 'API Docs'}</a>
-            <a href="#">{(t.landing as any).footerFaq || 'FAQ'}</a>
-            <a href="#">{(t.landing as any).footerPrivacy || 'Privacy Policy'}</a>
-            <a href="#">{(t.landing as any).footerTerms || 'Terms of Service'}</a>
-            <a href="#">{(t.landing as any).footerContact || 'Contact'}</a>
-          </div>
+
+          {/* Only destinations that exist. The previous footer had eight
+              links, every one of them pointing at "#". */}
+          <nav className="footer-links" aria-label="Footer">
+            <Link href="/dashboard">{t.landing.footerDashboard}</Link>
+            <Link href="/demo">{t.landing.footerDemo}</Link>
+            <a href={APK_URL} download>
+              {t.landing.footerApk}
+            </a>
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              {t.landing.footerSource}
+            </a>
+          </nav>
         </div>
+
         <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} {t.landing.footerRights}</p>
+          <span>
+            © {new Date().getFullYear()} {t.landing.footerRights}
+          </span>
+          <span>{t.landing.footerDisclaimer}</span>
         </div>
       </footer>
     </div>

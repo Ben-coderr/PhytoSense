@@ -1021,7 +1021,7 @@ export default function InteractiveAppSimulator({
                 </div>
                 <div>
                   <h1 className={styles.brandTitle}>PhytoSense</h1>
-                  <p className={styles.brandTagline}>AI for a Greener Tomorrow</p>
+                  <p className={styles.brandTagline}>Flore médicinale algérienne</p>
                 </div>
               </div>
 

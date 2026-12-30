@@ -486,7 +486,7 @@ def verify_ui():
     def ref_for(pattern: str) -> str:
         """The ref of the first interactive element matching `pattern`.
 
-        Snapshot lines look like: `- button "Therapeutic Engine" [ref=e83]`.
+        Snapshot lines look like: `- button "Therapeutic matching" [ref=e83]`.
         """
         for line in ab("snapshot", "-i", timeout=120).splitlines():
             if pattern.lower() not in line.lower():
@@ -517,9 +517,9 @@ def verify_ui():
         for tab_text, select_text, action_text, expect in (
             # The Generate/Run buttons stay disabled until something is
             # selected, so each tab is driven the way a user drives it.
-            ("Therapeutic Engine", "Acne", "Generate", "%"),
-            ("Agronomy", "", "Calculate", "adaptation"),
-            ("Phytosanitary Diagnosis", "White powdery coating", "Run Diagnosis", "%"),
+            ("Therapeutic matching", "Acne", "Generate", "%"),
+            ("Agronomy & climate", "", "Calculate", "adaptation"),
+            ("Plant health", "White powdery coating", "Run Diagnosis", "%"),
         ):
             # Reload before each tab so the tabs are tested independently and
             # a long result list from the previous one cannot crowd out the
