@@ -66,6 +66,14 @@ async function initSchemaAndSeed(db: SQLite.SQLiteDatabase): Promise<void> {
       FOREIGN KEY(plant_id) REFERENCES plant(id) ON DELETE CASCADE
     );
 
+    -- Last-known weather per location, so the offline agronomy engine has
+    -- real figures to compute from instead of inventing them.
+    CREATE TABLE IF NOT EXISTS weather_cache (
+      location_key TEXT PRIMARY KEY,
+      payload TEXT NOT NULL,
+      cached_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS journal_entry (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       plant_id INTEGER,

@@ -67,7 +67,7 @@ class CultivationService:
         lon: float,
         plant_id: Optional[int] = None,
         scientific_name: Optional[str] = None,
-        soil_ph: float = 7.2
+        soil_ph: Optional[float] = None,
     ) -> Dict[str, Any]:
         """
         Calculates agronomic suitability score (0.0 to 1.0) using limiting factor formula:
@@ -99,22 +99,10 @@ class CultivationService:
             t_ranges.get("abs_max", 40.0)
         )
 
-        annual_rain = summary.get("estimated_annual_rain_mm", 450.0)
-        score_rain = trapezoid(
-            annual_rain,
-            rain_ranges.get("abs_min", 200.0),
-            rain_ranges.get("opt_min", 400.0),
-            rain_ranges.get("opt_max", 800.0),
-            rain_ranges.get("abs_max", 1400.0)
-        )
-
-        score_ph = trapezoid(
-            soil_ph,
-            ph_ranges.get("abs_min", 5.5),
-            ph_ranges.get("opt_min", 6.5),
-            ph_ranges.get("opt_max", 8.2),
-            ph_ranges.get("abs_max", 9.0)
-        )
+        # Measured over the trailing year, or None when the archive could not
+        # be reached. Rainfall is then left out of the score rather than
+        # defaulted, because a default would silently decide the result.
+        annual_rain = summary.get("annual_rain_mm")
 
         factors = {
             "temperature_min": {
@@ -133,23 +121,46 @@ class CultivationService:
                 "risk": "Chaleur excessive" if summary["t_mean"] > t_ranges.get("opt_max", 28.0) else None,
                 "mitigation": "Créer un ombrage partiel aux heures les plus chaudes de la journée."
             },
-            "precipitation": {
+        }
+
+        if annual_rain is not None:
+            score_rain = trapezoid(
+                annual_rain,
+                rain_ranges.get("abs_min", 200.0),
+                rain_ranges.get("opt_min", 400.0),
+                rain_ranges.get("opt_max", 800.0),
+                rain_ranges.get("abs_max", 1400.0),
+            )
+            factors["precipitation"] = {
                 "score": round(score_rain, 3),
                 "current_val": annual_rain,
                 "unit": "mm/an",
+                "measured": True,
                 "optimal": f"{rain_ranges.get('opt_min')} - {rain_ranges.get('opt_max')} mm/an",
                 "risk": "Déficit hydrique" if annual_rain < rain_ranges.get("opt_min", 400.0) else None,
-                "mitigation": "Compléter impérativement par une irrigation goutte-à-goutte régulière."
-            },
-            "soil_ph": {
+                "mitigation": "Compléter impérativement par une irrigation goutte-à-goutte régulière.",
+            }
+
+        # Scored only when the user supplied a measurement. It used to default
+        # to pH 7.2 and be reported as `current_val`, indistinguishable from a
+        # real soil test.
+        if soil_ph is not None:
+            score_ph = trapezoid(
+                soil_ph,
+                ph_ranges.get("abs_min", 5.5),
+                ph_ranges.get("opt_min", 6.5),
+                ph_ranges.get("opt_max", 8.2),
+                ph_ranges.get("abs_max", 9.0),
+            )
+            factors["soil_ph"] = {
                 "score": round(score_ph, 3),
                 "current_val": soil_ph,
                 "unit": "pH",
+                "measured": True,
                 "optimal": f"{ph_ranges.get('opt_min')} - {ph_ranges.get('opt_max')}",
                 "risk": "Sol trop calcaire ou trop acide" if score_ph < 0.5 else None,
-                "mitigation": "Amender le sol avec de la matière organique bien décomposée ou du compost."
+                "mitigation": "Amender le sol avec de la matière organique bien décomposée ou du compost.",
             }
-        }
 
         # Limiting factor is the minimum score
         limiting_key = min(factors.keys(), key=lambda k: factors[k]["score"])
@@ -187,6 +198,13 @@ class CultivationService:
                 "mitigation_tip": limiting_factor["mitigation"]
             },
             "factors": factors,
+            # What the score could not account for, so the UI can say so.
+            "not_assessed": [
+                name for name, present in (
+                    ("precipitation", annual_rain is not None),
+                    ("soil_ph", soil_ph is not None),
+                ) if not present
+            ],
             "weather_snapshot": {
                 "location": {"lat": lat, "lon": lon},
                 "source": weather["source"],

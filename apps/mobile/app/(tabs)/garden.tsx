@@ -31,6 +31,7 @@ import {
   getOfflineCalendar,
   getOfflineDiagnosis,
 } from '../../src/lib/agronomy/offline';
+import { saveWeather } from '../../src/lib/agronomy/weatherCache';
 import { colors, shadows, radii } from '../../src/lib/theme/tokens';
 
 interface WilayaLocation {
@@ -112,9 +113,14 @@ export default function GardenScreen() {
       });
       setDiagnoseResults(res);
     } catch (err: any) {
-      console.warn('Diagnosis API unreachable, activating offline diagnostic engine:', err);
-      const offlineRes = getOfflineDiagnosis(selectedSymptoms, selectedCrop.label);
-      setDiagnoseResults(offlineRes);
+      if (err?.offline) {
+        // The same rules the server matches, bundled with the app.
+        setDiagnoseResults(getOfflineDiagnosis(selectedSymptoms));
+        setIsOfflineMode(true);
+      } else {
+        setDiagnoseResults(null);
+        setErrorMsg(err?.message || 'Diagnosis failed.');
+      }
     } finally {
       setDiagnoseLoading(false);
     }
@@ -127,44 +133,78 @@ export default function GardenScreen() {
   const loadAgronomyData = async () => {
     setLoading(true);
     setErrorMsg(null);
+    const { lat, lon } = selectedLocation;
+
     try {
-      // 1. Fetch Suitability
-      const suitRes = await apiFetch('/v1/cultivation/suitability', {
-        method: 'POST',
-        body: JSON.stringify({
-          lat: selectedLocation.lat,
-          lon: selectedLocation.lon,
-          scientific_name: selectedCrop.query,
-          soil_ph: 7.3,
+      // soil_ph is deliberately not sent: no pH has been measured here, and
+      // the API no longer substitutes one.
+      const [suitRes, irrRes, calRes] = await Promise.all([
+        apiFetch('/v1/cultivation/suitability', {
+          method: 'POST',
+          body: JSON.stringify({ lat, lon, scientific_name: selectedCrop.query }),
+          timeoutMs: 12000,
         }),
-        timeoutMs: 3500,
-      });
+        apiFetch(
+          `/v1/cultivation/irrigation?lat=${lat}&lon=${lon}&scientific_name=${encodeURIComponent(selectedCrop.query)}`,
+          { timeoutMs: 12000 }
+        ),
+        apiFetch(
+          `/v1/cultivation/calendar?lat=${lat}&lon=${lon}&scientific_name=${encodeURIComponent(selectedCrop.query)}`,
+          { timeoutMs: 12000 }
+        ),
+      ]);
+
       setSuitabilityData(suitRes);
-
-      // 2. Fetch Irrigation Plan
-      const irrRes = await apiFetch(
-        `/v1/cultivation/irrigation?lat=${selectedLocation.lat}&lon=${selectedLocation.lon}&scientific_name=${encodeURIComponent(selectedCrop.query)}`,
-        { timeoutMs: 3500 }
-      );
       setIrrigationData(irrRes);
-
-      // 3. Fetch Calendar & Risks
-      const calRes = await apiFetch(
-        `/v1/cultivation/calendar?lat=${selectedLocation.lat}&lon=${selectedLocation.lon}&scientific_name=${encodeURIComponent(selectedCrop.query)}`,
-        { timeoutMs: 3500 }
-      );
       setCalendarData(calRes);
       setIsOfflineMode(false);
+
+      // Keep the real figures so the offline engine has something true to
+      // compute from the next time there is no connection.
+      const days = (irrRes?.daily_plan ?? []).map((d: any) => ({
+        date: d.date,
+        et0_mm: d.et0_mm,
+        rain_mm: d.rain_mm,
+        temp_max: d.temp_max,
+        // The irrigation response carries no daily minimum; the suitability
+        // response carries the week's minimum, which is the best available.
+        temp_min: suitRes?.weather_snapshot?.t_min_7d ?? d.temp_max,
+      }));
+      if (days.length) {
+        await saveWeather({
+          lat,
+          lon,
+          location_name: selectedLocation.name,
+          cached_at: new Date().toISOString(),
+          days,
+          annual_rain_mm: suitRes?.factors?.precipitation?.current_val ?? null,
+        });
+      }
     } catch (e: any) {
-      console.warn('Agronomy API unreachable, loading offline FAO-ECOCROP engine:', e);
-      const offlineSuit = getOfflineSuitability(selectedCrop.label, selectedLocation.name);
-      const offlineIrr = getOfflineIrrigation(selectedCrop.label, selectedLocation.name);
-      const offlineCal = getOfflineCalendar(selectedCrop.label, selectedLocation.name);
-      setSuitabilityData(offlineSuit);
-      setIrrigationData(offlineIrr);
-      setCalendarData(offlineCal);
+      if (!e?.offline) {
+        // A 503 means the server could not get weather either. Saying so is
+        // the honest answer; the engine used to answer anyway from numbers
+        // derived from the city name.
+        setSuitabilityData(null);
+        setIrrigationData(null);
+        setCalendarData(null);
+        setIsOfflineMode(false);
+        setErrorMsg(e?.message || 'Agronomy data unavailable.');
+        setLoading(false);
+        return;
+      }
+
+      const [offSuit, offIrr, offCal] = await Promise.all([
+        getOfflineSuitability(selectedCrop.query, lat, lon),
+        getOfflineIrrigation(selectedCrop.query, lat, lon),
+        getOfflineCalendar(selectedCrop.query, lat, lon),
+      ]);
+
+      setSuitabilityData(offSuit.available ? offSuit : null);
+      setIrrigationData(offIrr.available ? offIrr : null);
+      setCalendarData(offCal);
       setIsOfflineMode(true);
-      setErrorMsg(null);
+      setErrorMsg(offSuit.available ? null : (offSuit as any).reason);
     } finally {
       setLoading(false);
     }
@@ -299,7 +339,7 @@ export default function GardenScreen() {
               </View>
               <View style={{ flex: 1, marginLeft: 16 }}>
                 <Text style={[styles.categoryBadge, { color: suitabilityData.badge_color || colors.primary }]}>
-                  {suitabilityData.category_label || 'High Suitability'}
+                  {suitabilityData.category_label}
                 </Text>
                 <Text style={styles.scoreTitle}>{selectedCrop.label}</Text>
                 <Text style={styles.scoreSubtitle}>
@@ -328,6 +368,27 @@ export default function GardenScreen() {
           </View>
 
           {/* Factor Breakdown */}
+          {suitabilityData.not_assessed?.length > 0 && (
+            <Text style={styles.notAssessedText}>
+              {t('mobile.garden.notAssessed', {
+                list: suitabilityData.not_assessed.join(', '),
+                defaultValue: `Not included in this score: ${suitabilityData.not_assessed.join(', ')}.`,
+              })}
+            </Text>
+          )}
+
+          {suitabilityData.from_cache && (
+            <Text style={styles.notAssessedText}>
+              {t('mobile.garden.fromCache', {
+                days: suitabilityData.cache_age_days,
+                defaultValue:
+                  suitabilityData.cache_age_days === 0
+                    ? 'Estimated from weather saved earlier today.'
+                    : `Estimated from weather saved ${suitabilityData.cache_age_days} day(s) ago.`,
+              })}
+            </Text>
+          )}
+
           {suitabilityData.factors && (
             <View style={styles.matrixCard}>
               <Text style={styles.matrixTitle}>
@@ -437,6 +498,7 @@ export default function GardenScreen() {
               </Text>
             </View>
             <Text style={styles.harvestText}>{calendarData.harvest_advice}</Text>
+            {typeof calendarData.gdd_accumulated_7d === 'number' && (
             <Text style={styles.gddText}>
               {t('mobile.garden.gdd', {
                 gdd: calendarData.gdd_accumulated_7d,
@@ -444,6 +506,7 @@ export default function GardenScreen() {
                 defaultValue: `Accumulated Growing Degree Days (7d): ${calendarData.gdd_accumulated_7d} GDD (base ${calendarData.gdd_base_c}°C)`
               })}
             </Text>
+            )}
           </View>
 
           {/* 12-Month Calendar Grid */}
@@ -609,6 +672,13 @@ export default function GardenScreen() {
 }
 
 const styles = StyleSheet.create({
+  notAssessedText: {
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
+    marginTop: 8,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.background,

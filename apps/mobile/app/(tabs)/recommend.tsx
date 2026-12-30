@@ -20,18 +20,17 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { apiFetch } from '../../src/lib/api/client';
+import { recommendOffline, offlineNeeds } from '../../src/lib/recommend/offline';
 import { colors, shadows, radii } from '../../src/lib/theme/tokens';
 
-const NEEDS_LIST = [
-  { key: 'skin.acne', label: 'Acne & Blemishes', category: 'Skin' },
-  { key: 'skin.dry_skin', label: 'Dry & Flaky Skin', category: 'Skin' },
-  { key: 'skin.wounds_scars', label: 'Wounds & Scars', category: 'Skin' },
-  { key: 'skin.anti_aging', label: 'Anti-Aging & Tone', category: 'Skin' },
-  { key: 'skin.fungal', label: 'Fungal Irritations', category: 'Skin' },
-  { key: 'pain.joint_muscle', label: 'Joint & Muscle Pain', category: 'Pain' },
-  { key: 'digestion.spasm_bloating', label: 'Spasms & Bloating', category: 'Digestion' },
-  { key: 'metabolism.diabetes_support', label: 'Glycemic Support', category: 'Metabolism' },
-];
+// Taken from the ontology that actually drives scoring, so the chips cannot
+// drift from the keys the engine knows. The list used to be retyped here.
+const NEEDS_LIST = offlineNeeds().map((n) => ({
+  key: n.key,
+  label: n.label_en,
+  category: n.category,
+}));
+
 
 export default function RecommendScreen() {
   const router = useRouter();
@@ -45,197 +44,10 @@ export default function RecommendScreen() {
   const [isOfflineEngine, setIsOfflineEngine] = useState(false);
   const [results, setResults] = useState<any[]>([]);
   const [excludedCount, setExcludedCount] = useState(0);
+  const [totalMatches, setTotalMatches] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [disclaimer, setDisclaimer] = useState<string | null>(null);
 
-  const OFFLINE_RECOMMENDATION_DB: Record<string, any[]> = {
-    'skin.acne': [
-      {
-        id: 1,
-        scientific_name: 'Rosmarinus officinalis L.',
-        french_name: 'Romarin officinal',
-        arabic_name: 'إكليل الجبل',
-        family: 'Lamiaceae',
-        score: 0.94,
-        evidence_grade: 'A',
-        rationale: 'High rosmarinic acid and camphor content regulates excessive sebum and exhibits antimicrobial activity against Cutibacterium acnes.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-      {
-        id: 2,
-        scientific_name: 'Thymus vulgaris L.',
-        french_name: 'Thym vulgaire',
-        arabic_name: 'الزعتر',
-        family: 'Lamiaceae',
-        score: 0.91,
-        evidence_grade: 'A',
-        rationale: 'Thymol and carvacrol deliver broad-spectrum antibacterial disinfection, drying active pustules and reducing follicular inflammation.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-      {
-        id: 3,
-        scientific_name: 'Lavandula angustifolia Mill.',
-        french_name: 'Lavande vraie',
-        arabic_name: 'الخزامى',
-        family: 'Lamiaceae',
-        score: 0.86,
-        evidence_grade: 'B',
-        rationale: 'Linalool and linalyl acetate soothe skin irritation and accelerate post-breakout scar healing.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-    ],
-    'skin.dry_skin': [
-      {
-        id: 4,
-        scientific_name: 'Argania spinosa (L.) Skeels',
-        french_name: 'Arganier du Sud',
-        arabic_name: 'الأركان',
-        family: 'Sapotaceae',
-        score: 0.96,
-        evidence_grade: 'A',
-        rationale: 'High concentration of oleic/linoleic essential fatty acids and squalene repairs stratum corneum lipid barriers.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-      {
-        id: 5,
-        scientific_name: 'Olea europaea L.',
-        french_name: 'Olivier méditerranéen',
-        arabic_name: 'الزيتون',
-        family: 'Oleaceae',
-        score: 0.90,
-        evidence_grade: 'A',
-        rationale: 'Natural polyphenols and squalane hydrate xerotic epidermis without clogging pores.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-      {
-        id: 6,
-        scientific_name: 'Nigella sativa L.',
-        french_name: 'Nigelle cultivée',
-        arabic_name: 'السانوج',
-        family: 'Ranunculaceae',
-        score: 0.85,
-        evidence_grade: 'B',
-        rationale: 'Thymoquinone and unsaturated lipids soothe flaking and atopic pruritus.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-    ],
-    'skin.wounds_scars': [
-      {
-        id: 7,
-        scientific_name: 'Hypericum perforatum L.',
-        french_name: 'Millepertuis perforé',
-        arabic_name: 'عشبة القلب',
-        family: 'Hypericaceae',
-        score: 0.95,
-        evidence_grade: 'A',
-        rationale: 'Hyperforin and hypericin promote rapid granulation and fibroblast proliferation in epithelial lesions.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-      {
-        id: 8,
-        scientific_name: 'Calendula officinalis L.',
-        french_name: 'Souci officinal',
-        arabic_name: 'الأقحوان',
-        family: 'Asteraceae',
-        score: 0.92,
-        evidence_grade: 'A',
-        rationale: 'Triterpenoid saponins stimulate angiogenesis and cellular re-epithelialization.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: true },
-      },
-    ],
-    'pain.joint_muscle': [
-      {
-        id: 9,
-        scientific_name: 'Eucalyptus globulus Labill.',
-        french_name: 'Gommier bleu',
-        arabic_name: 'الكاليتوس',
-        family: 'Myrtaceae',
-        score: 0.94,
-        evidence_grade: 'A',
-        rationale: 'Topical 1,8-cineole reduces cytokine expression in inflamed joint tissues and provides analgesic relief.',
-        contraindications: { pregnant: false, pediatric: true, asteraceae: false },
-      },
-      {
-        id: 1,
-        scientific_name: 'Rosmarinus officinalis L.',
-        french_name: 'Romarin officinal',
-        arabic_name: 'إكليل الجبل',
-        family: 'Lamiaceae',
-        score: 0.88,
-        evidence_grade: 'B',
-        rationale: 'Stimulates peripheral microcirculation to soothe muscular fatigue and rheumatic aching.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-    ],
-    'digestion.spasm_bloating': [
-      {
-        id: 10,
-        scientific_name: 'Mentha piperita L.',
-        french_name: 'Menthe poivrée',
-        arabic_name: 'النعناع',
-        family: 'Lamiaceae',
-        score: 0.95,
-        evidence_grade: 'A',
-        rationale: 'Menthol blocks calcium channels in intestinal smooth muscle, directly relieving gastrointestinal spasms.',
-        contraindications: { pregnant: false, pediatric: true, asteraceae: false },
-      },
-      {
-        id: 11,
-        scientific_name: 'Foeniculum vulgare Mill.',
-        french_name: 'Fenouil sauvage',
-        arabic_name: 'البسباس',
-        family: 'Apiaceae',
-        score: 0.90,
-        evidence_grade: 'A',
-        rationale: 'Anethole exhibits carminative properties that dispel trapped abdominal gas and cramping.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-      {
-        id: 12,
-        scientific_name: 'Matricaria chamomilla L.',
-        french_name: 'Camomille vraie',
-        arabic_name: 'البابونج',
-        family: 'Asteraceae',
-        score: 0.87,
-        evidence_grade: 'B',
-        rationale: 'Apigenin binds central benzodiazepine receptors, calming neurogenic gut tension.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: true },
-      },
-    ],
-    'metabolism.diabetes_support': [
-      {
-        id: 13,
-        scientific_name: 'Artemisia herba-alba Asso',
-        french_name: 'Armoise blanche (Chih)',
-        arabic_name: 'الشيح',
-        family: 'Asteraceae',
-        score: 0.92,
-        evidence_grade: 'A',
-        rationale: 'Documented traditional steppe herb used for postprandial glucose moderation.',
-        contraindications: { pregnant: true, pediatric: true, asteraceae: true },
-      },
-      {
-        id: 5,
-        scientific_name: 'Olea europaea L.',
-        french_name: 'Feuilles d\'olivier',
-        arabic_name: 'ورق الزيتون',
-        family: 'Oleaceae',
-        score: 0.89,
-        evidence_grade: 'A',
-        rationale: 'Oleuropein enhances peripheral insulin sensitivity and protects vascular endothelium.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-      {
-        id: 6,
-        scientific_name: 'Nigella sativa L.',
-        french_name: 'Nigelle cultivée',
-        arabic_name: 'السانوج',
-        family: 'Ranunculaceae',
-        score: 0.86,
-        evidence_grade: 'B',
-        rationale: 'Stimulates pancreatic beta-cell insulin secretion and reduces gluconeogenesis.',
-        contraindications: { pregnant: false, pediatric: false, asteraceae: false },
-      },
-    ],
-  };
 
   const fetchRecommendations = async (
     needKey: string,
@@ -244,51 +56,42 @@ export default function RecommendScreen() {
     allergy: boolean
   ) => {
     setLoading(true);
+    setErrorMsg(null);
+    const profile = {
+      pregnant,
+      child,
+      allergy_families: allergy ? ['Asteraceae'] : [],
+    };
+
     try {
-      const allergies = allergy ? ['Asteraceae'] : [];
       const data = await apiFetch('/v1/recommend', {
         method: 'POST',
-        body: JSON.stringify({
-          needs: [needKey],
-          profile: {
-            pregnant,
-            pediatric: child,
-            allergy_families: allergies,
-          },
-          limit: 5,
-        }),
-        timeoutMs: 3500,
+        body: JSON.stringify({ needs: [needKey], profile, limit: 5 }),
+        timeoutMs: 6000,
       });
 
       setResults(data.results || []);
       setExcludedCount(data.excluded_for_safety || 0);
+      setTotalMatches(data.total_matches ?? (data.results || []).length);
+      setDisclaimer(data.disclaimer || null);
       setIsOfflineEngine(false);
-    } catch (e) {
-      console.warn('Backend unavailable, engaging offline clinical safety model:', e);
-      setIsOfflineEngine(true);
-      const candidates = OFFLINE_RECOMMENDATION_DB[needKey] || OFFLINE_RECOMMENDATION_DB['skin.acne'];
-      const safe: any[] = [];
-      let excluded = 0;
-
-      for (const plant of candidates) {
-        const c = plant.contraindications || {};
-        if (pregnant && c.pregnant) {
-          excluded++;
-          continue;
-        }
-        if (child && c.pediatric) {
-          excluded++;
-          continue;
-        }
-        if (allergy && c.asteraceae) {
-          excluded++;
-          continue;
-        }
-        safe.push(plant);
+    } catch (e: any) {
+      if (!e?.offline) {
+        setResults([]);
+        setErrorMsg(e?.message || 'Recommendation failed.');
+        setLoading(false);
+        return;
       }
 
-      setResults(safe);
-      setExcludedCount(excluded);
+      // Offline: score the bundled catalogue with the same rules the server
+      // uses. This used to return a hardcoded list of plants that are not in
+      // the catalogue, each with an invented Grade A and a written rationale.
+      const data = recommendOffline([needKey], profile, 5);
+      setResults(data.results);
+      setExcludedCount(data.excluded_for_safety);
+      setTotalMatches(data.total_matches);
+      setDisclaimer(null);
+      setIsOfflineEngine(true);
     } finally {
       setLoading(false);
     }
@@ -304,11 +107,11 @@ export default function RecommendScreen() {
       <View style={styles.headerCard}>
         <View style={styles.badge}>
           <Sparkles size={13} color={colors.primary} />
-          <Text style={styles.badgeText}>{t('mobile.recommend.badge', { defaultValue: 'Evidence-Graded AI Engine' })}</Text>
+          <Text style={styles.badgeText}>{t('mobile.recommend.badge', { defaultValue: 'Curated Algerian catalogue' })}</Text>
         </View>
         <Text style={styles.headerTitle}>{t('mobile.recommend.title', { defaultValue: 'Therapeutic Care Advisor' })}</Text>
         <Text style={styles.headerSubtitle}>
-          {t('mobile.recommend.subtitle', { defaultValue: 'Select your wellness or dermatological need to discover medicinal plants with scientifically documented pharmacological actions.' })}
+          {t('mobile.recommend.subtitle', { defaultValue: 'Plants are ranked by the activities recorded for them in the catalogue and by what the source study measured. Contraindicated plants are removed before ranking.' })}
         </Text>
       </View>
 
@@ -397,77 +200,207 @@ export default function RecommendScreen() {
         <View style={styles.offlineNotice}>
           <Sparkles size={13} color={colors.primary} />
           <Text style={styles.offlineNoticeText}>
-            {t('mobile.recommend.offlineNotice', { defaultValue: 'Disconnected Field Mode • Local Botanical Safety Model Active' })}
+            {t('mobile.recommend.offlineNotice', { defaultValue: 'Offline — ranked from the catalogue stored on this device, with the same rules as the server.' })}
+          </Text>
+        </View>
+      )}
+
+      {errorMsg && !loading && (
+        <View style={styles.errorBox}>
+          <AlertTriangle size={18} color={colors.accentRose} />
+          <Text style={styles.errorText}>{errorMsg}</Text>
+        </View>
+      )}
+
+      {!loading && !errorMsg && results.length === 0 && (
+        <View style={styles.emptyBox}>
+          <Info size={20} color={colors.textSecondary} />
+          <Text style={styles.emptyText}>
+            {excludedCount > 0
+              ? t('mobile.recommend.allExcluded', {
+                  count: excludedCount,
+                  defaultValue: `No plant in the catalogue matches this need once your safety filters are applied (${excludedCount} excluded).`,
+                })
+              : t('mobile.recommend.noMatch', {
+                  defaultValue: 'No plant in the catalogue has a documented activity for this need.',
+                })}
           </Text>
         </View>
       )}
 
       {results.map((plant, index) => {
-        const scorePercent = Math.round((plant.score || 0.85) * 100);
+        // Only real scores. This used to fall back to 85%, and to label the
+        // first result "Grade A" and the rest "Grade B" purely by position.
+        const scorePercent =
+          typeof plant.score === 'number' ? Math.round(plant.score * 100) : null;
+        const basis = plant.evidence_basis as string | undefined;
+        const basisLabel =
+          basis === 'in_vivo'
+            ? t('mobile.recommend.inVivo', { defaultValue: 'In vivo study' })
+            : basis === 'in_vitro'
+            ? t('mobile.recommend.inVitro', { defaultValue: 'In vitro study' })
+            : t('mobile.recommend.basisUnspecified', { defaultValue: 'Study type unspecified' });
+
         return (
           <TouchableOpacity
-            key={plant.id || index}
+            key={plant.plant_id || index}
             style={styles.resultCard}
-            onPress={() => router.push(`/plant/${plant.id}`)}
+            onPress={() => router.push(`/plant/${plant.plant_id}`)}
             activeOpacity={0.85}
           >
             <View style={styles.resultTopRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.resultLatin}>{plant.scientific_name}</Text>
-                <Text style={styles.resultVernacular}>
-                  {plant.arabic_name ? `${plant.arabic_name} • ` : ''}
-                  {plant.french_name || 'Vernacular name'}
-                </Text>
+                <Text style={styles.resultLatin}>{plant.accepted_name}</Text>
+                {(plant.names?.ar || plant.names?.fr) && (
+                  <Text style={styles.resultVernacular}>
+                    {[plant.names?.ar, plant.names?.fr].filter(Boolean).join(' • ')}
+                  </Text>
+                )}
               </View>
 
-              <View style={styles.scoreBadge}>
-                <Text style={styles.scoreText}>
-                  {t('mobile.recommend.match', { percent: scorePercent, defaultValue: `${scorePercent}% Match` })}
-                </Text>
-              </View>
+              {scorePercent !== null && (
+                <View style={styles.scoreBadge}>
+                  <Text style={styles.scoreText}>
+                    {t('mobile.recommend.match', {
+                      percent: scorePercent,
+                      defaultValue: `${scorePercent}% match`,
+                    })}
+                  </Text>
+                </View>
+              )}
             </View>
 
-            {/* Evidence & Rationale */}
+            {/* What the match is actually based on */}
             <View style={styles.rationaleBox}>
               <View style={styles.gradeBadge}>
-                <Text style={styles.gradeText}>
-                  {t('mobile.recommend.grade', {
-                    grade: plant.evidence_grade || (index === 0 ? 'A' : 'B'),
-                    defaultValue: `Grade ${plant.evidence_grade || (index === 0 ? 'A' : 'B')}`
-                  })}
-                </Text>
+                <Text style={styles.gradeText}>{basisLabel}</Text>
               </View>
-              <Text style={styles.rationaleText} numberOfLines={2}>
-                {plant.rationale ||
-                  plant.biological_activity ||
-                  'Documented antimicrobial, anti-inflammatory and cellular repair actions.'}
-              </Text>
+              {plant.matched_activities?.length > 0 && (
+                <Text style={styles.matchedActivities}>
+                  {plant.matched_activities.join(' · ')}
+                </Text>
+              )}
+              {plant.evidence_excerpt ? (
+                <Text style={styles.rationaleText} numberOfLines={3}>
+                  “{plant.evidence_excerpt}”
+                </Text>
+              ) : null}
+              {plant.source_study ? (
+                <Text style={styles.sourceStudy}>
+                  {t('mobile.recommend.source', { defaultValue: 'Source' })}: {plant.source_study}
+                </Text>
+              ) : null}
             </View>
 
-            {/* Safety warnings if present */}
-            {plant.safety_banners && plant.safety_banners.length > 0 && (
+            {plant.safety_banners?.length > 0 && (
               <View style={styles.warningBanner}>
                 <AlertTriangle size={14} color={colors.accentAmber} />
-                <Text style={styles.warningText}>
-                  {plant.safety_banners[0].message || t('mobile.recommend.caution', { defaultValue: 'Use caution with sensitive skin' })}
+                <Text style={styles.warningText} numberOfLines={3}>
+                  {plant.safety_banners[0].note}
                 </Text>
               </View>
             )}
 
             <View style={styles.cardFooter}>
               <Text style={styles.viewDetailsText}>
-                {t('mobile.recommend.viewMonograph', { defaultValue: 'View Clinical Monograph' })}
+                {t('mobile.recommend.viewMonograph', { defaultValue: 'View monograph' })}
               </Text>
               <ChevronRight size={16} color={colors.primary} />
             </View>
           </TouchableOpacity>
         );
       })}
+
+      {results.length > 0 && totalMatches > results.length && (
+        <Text style={styles.moreMatches}>
+          {t('mobile.recommend.moreMatches', {
+            shown: results.length,
+            total: totalMatches,
+            defaultValue: `Showing ${results.length} of ${totalMatches} matching plants.`,
+          })}
+        </Text>
+      )}
+
+      {disclaimer && (
+        <View style={styles.disclaimerBox}>
+          <Info size={15} color={colors.textSecondary} />
+          <Text style={styles.disclaimerText}>{disclaimer}</Text>
+        </View>
+      )}
+
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: colors.accentRoseTint ?? '#FDECEC',
+    borderRadius: radii.lg,
+    padding: 14,
+    marginTop: 14,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: colors.accentRose,
+  },
+  emptyBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    padding: 16,
+    marginTop: 14,
+  },
+  emptyText: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  matchedActivities: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: colors.primary,
+    marginTop: 7,
+  },
+  sourceStudy: {
+    fontSize: 11.5,
+    color: colors.textSecondary,
+    marginTop: 7,
+    fontStyle: 'italic',
+  },
+  moreMatches: {
+    fontSize: 12.5,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  disclaimerBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 9,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    padding: 13,
+    marginTop: 14,
+  },
+  disclaimerText: {
+    flex: 1,
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: colors.textSecondary,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.background,

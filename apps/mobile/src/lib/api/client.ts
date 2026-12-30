@@ -79,6 +79,31 @@ export function isNetworkError(err: any): boolean {
   );
 }
 
+/**
+ * Error carrying enough context for the UI to tell three cases apart:
+ * the device is offline, the feature is unconfigured on the server, or the
+ * request itself was wrong. Previously all three collapsed into one string,
+ * and a structured `detail` object stringified to "[object Object]".
+ */
+export class ApiError extends Error {
+  status: number;
+  offline: boolean;
+  requiresApiKey: boolean;
+  code?: string;
+
+  constructor(
+    message: string,
+    opts: { status?: number; offline?: boolean; requiresApiKey?: boolean; code?: string } = {}
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = opts.status ?? 0;
+    this.offline = opts.offline ?? false;
+    this.requiresApiKey = opts.requiresApiKey ?? false;
+    this.code = opts.code;
+  }
+}
+
 export async function apiFetch<T = any>(endpoint: string, options: ApiFetchOptions = {}): Promise<T> {
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
@@ -92,7 +117,7 @@ export async function apiFetch<T = any>(endpoint: string, options: ApiFetchOptio
       ...options,
       signal: controller.signal,
       headers: {
-        'Accept': 'application/json',
+        Accept: 'application/json',
         'Content-Type': 'application/json',
         ...(options.headers || {}),
       },
@@ -100,25 +125,36 @@ export async function apiFetch<T = any>(endpoint: string, options: ApiFetchOptio
 
     if (!response.ok) {
       const errText = await response.text();
-      let errorData;
+      let detail: any = errText || `HTTP ${response.status}`;
       try {
-        errorData = JSON.parse(errText);
+        detail = JSON.parse(errText).detail ?? detail;
       } catch {
-        errorData = { detail: errText || `HTTP ${response.status}` };
+        /* body was not JSON */
       }
-      throw new Error(errorData.detail || `Request failed with status ${response.status}`);
+
+      // The API returns `detail` as an object for states the UI must
+      // distinguish, such as "no API key configured".
+      if (detail && typeof detail === 'object') {
+        throw new ApiError(detail.message || `HTTP ${response.status}`, {
+          status: response.status,
+          requiresApiKey: Boolean(detail.requires_api_key),
+          code: detail.error,
+        });
+      }
+      throw new ApiError(String(detail), { status: response.status });
     }
 
     return (await response.json()) as T;
   } catch (err: any) {
+    if (err instanceof ApiError) throw err;
     if (isNetworkError(err)) {
-      throw new Error(`Server unreachable. Operating in edge-first disconnected mode.`);
+      throw new ApiError('Server unreachable.', { offline: true });
     }
     const cleanMsg = (err.message || 'Network request failed')
       .replace(/\(at Expo\/NativeResponse\.swift:\d+\)/g, '')
       .replace(/FetchRequestCanceledException:?/g, 'Request timed out:')
       .trim();
-    throw new Error(cleanMsg);
+    throw new ApiError(cleanMsg);
   } finally {
     clearTimeout(timer);
   }

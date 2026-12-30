@@ -1,17 +1,41 @@
+import datetime
 import logging
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
+
 import httpx
 
 logger = logging.getLogger("phytosense.agro.open_meteo")
 
+
+class WeatherUnavailable(Exception):
+    """
+    Raised when no real weather could be retrieved.
+
+    This exists so the API can report that it does not know, which is the
+    honest answer. The provider previously answered with a week of weather
+    synthesised from latitude alone -- a fixed temperature, rain every fourth
+    day, a fixed ET0 -- labelled "climate-normals-fallback" and otherwise
+    indistinguishable from measured data downstream. Every agronomy figure the
+    app showed was then computed from numbers nobody had measured.
+    """
+
+
 class OpenMeteoProvider:
     """
-    Open-Meteo Free Agro-Meteorological Provider.
-    Queries daily FAO-56 reference evapotranspiration (ET0),
-    temperatures (min, max, mean), precipitation, and soil conditions.
+    Open-Meteo agro-meteorological provider (free, no key required).
+
+    Daily FAO-56 reference evapotranspiration (ET0), temperatures,
+    precipitation and soil conditions, plus real trailing-year rainfall from
+    the archive endpoint.
     """
 
     BASE_URL = "https://api.open-meteo.com/v1/forecast"
+    ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+
+    def __init__(self) -> None:
+        # Trailing-year rainfall changes slowly; one lookup per location per
+        # process is plenty, and it keeps the archive call off the hot path.
+        self._annual_rain_cache: Dict[tuple, Optional[float]] = {}
 
     async def get_agro_weather(self, lat: float, lon: float, days: int = 7) -> Dict[str, Any]:
         params = {
@@ -35,17 +59,77 @@ class OpenMeteoProvider:
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
                 resp = await client.get(self.BASE_URL, params=params)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    return self._parse_response(data, lat, lon)
-                else:
-                    logger.warning(f"Open-Meteo returned status {resp.status_code}, falling back to climate normal.")
-                    return self._fallback_agro_weather(lat, lon, days)
+                if resp.status_code != 200:
+                    raise WeatherUnavailable(
+                        f"Open-Meteo returned HTTP {resp.status_code}"
+                    )
+                data = resp.json()
+        except WeatherUnavailable:
+            raise
         except Exception as e:
-            logger.warning(f"Open-Meteo request failed ({str(e)}), falling back to climate normal.")
-            return self._fallback_agro_weather(lat, lon, days)
+            raise WeatherUnavailable(f"Open-Meteo request failed: {e}") from e
 
-    def _parse_response(self, data: Dict[str, Any], lat: float, lon: float) -> Dict[str, Any]:
+        annual_rain = await self._get_annual_rain(lat, lon)
+        return self._parse_response(data, lat, lon, annual_rain)
+
+    async def _get_annual_rain(self, lat: float, lon: float) -> Optional[float]:
+        """
+        Measured precipitation over the trailing 365 days, from Open-Meteo's
+        archive. Returns None if it cannot be retrieved -- the suitability
+        calculation then leaves rainfall out instead of scoring a guess.
+
+        This replaces `total_rain * 52 * 0.4 + 350`, which turned one week of
+        forecast into an "annual" figure and was displayed to the user as
+        mm/an next to the crop's documented range.
+        """
+        key = (round(lat, 2), round(lon, 2))
+        if key in self._annual_rain_cache:
+            return self._annual_rain_cache[key]
+
+        end = datetime.date.today() - datetime.timedelta(days=6)  # archive lag
+        start = end - datetime.timedelta(days=364)
+        params = {
+            "latitude": lat,
+            "longitude": lon,
+            "start_date": start.isoformat(),
+            "end_date": end.isoformat(),
+            "daily": "precipitation_sum",
+            "timezone": "auto",
+        }
+
+        result: Optional[float] = None
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.get(self.ARCHIVE_URL, params=params)
+                if resp.status_code == 200:
+                    values = [
+                        v
+                        for v in (resp.json().get("daily", {}).get("precipitation_sum") or [])
+                        if v is not None
+                    ]
+                    # Only trust a reasonably complete year.
+                    if len(values) >= 300:
+                        result = round(sum(values), 1)
+                    else:
+                        logger.warning(
+                            "Archive returned only %d days for %s; annual rainfall omitted",
+                            len(values), key,
+                        )
+                else:
+                    logger.warning("Archive returned HTTP %s for %s", resp.status_code, key)
+        except Exception as e:
+            logger.warning("Archive request failed for %s: %s", key, e)
+
+        self._annual_rain_cache[key] = result
+        return result
+
+    def _parse_response(
+        self,
+        data: Dict[str, Any],
+        lat: float,
+        lon: float,
+        annual_rain: Optional[float] = None,
+    ) -> Dict[str, Any]:
         daily = data.get("daily", {})
         dates = daily.get("time", [])
         t_max = daily.get("temperature_2m_max", [])
@@ -66,16 +150,31 @@ class OpenMeteoProvider:
             sum(soil_moistures) / len(soil_moistures) if soil_moistures else 0.22
         )
 
+        # A day missing any field is dropped rather than padded with a stand-in
+        # value (it used to default to 22 degrees, 12 degrees, 3.5 mm of ET0).
         days_list = []
         for i in range(len(dates)):
+            if i >= min(len(t_max), len(t_min), len(t_mean), len(rain), len(et0)):
+                break
+            if any(v is None for v in (t_max[i], t_min[i], t_mean[i], rain[i], et0[i])):
+                continue
             days_list.append({
                 "date": dates[i],
-                "temp_max": t_max[i] if i < len(t_max) else 22.0,
-                "temp_min": t_min[i] if i < len(t_min) else 12.0,
-                "temp_mean": t_mean[i] if i < len(t_mean) else 17.0,
-                "rain_mm": rain[i] if i < len(rain) else 0.0,
-                "et0_mm": et0[i] if i < len(et0) else 3.5
+                "temp_max": t_max[i],
+                "temp_min": t_min[i],
+                "temp_mean": t_mean[i],
+                "rain_mm": rain[i],
+                "et0_mm": et0[i],
             })
+
+        if not days_list:
+            raise WeatherUnavailable("Open-Meteo returned no complete forecast days")
+
+        t_max = [d["temp_max"] for d in days_list]
+        t_min = [d["temp_min"] for d in days_list]
+        t_mean = [d["temp_mean"] for d in days_list]
+        rain = [d["rain_mm"] for d in days_list]
+        et0 = [d["et0_mm"] for d in days_list]
 
         overall_min = min(t_min) if t_min else 10.0
         overall_max = max(t_max) if t_max else 25.0
@@ -97,49 +196,8 @@ class OpenMeteoProvider:
                 "t_mean": round(overall_mean, 1),
                 "rain_sum_mm": round(total_rain, 1),
                 "et0_sum_mm": round(total_et0, 1),
-                # Annual rain projection proxy for suitability formula
-                "estimated_annual_rain_mm": max(200.0, round(total_rain * 52.0 * 0.4 + 350.0, 1))
-            }
-        }
-
-    def _fallback_agro_weather(self, lat: float, lon: float, days: int) -> Dict[str, Any]:
-        """
-        Graceful zero-network offline climate fallback based on Mediterranean / Steppic Algerian averages.
-        """
-        import datetime
-        today = datetime.date.today()
-        # North Algeria (lat > 35) is Mediterranean; South is Saharan/Arid
-        is_arid = lat < 34.0
-        base_t_mean = 24.0 if is_arid else 18.0
-        base_rain = 0.0 if is_arid else 2.5
-        base_et0 = 5.2 if is_arid else 3.8
-
-        days_list = []
-        for i in range(days):
-            d = today + datetime.timedelta(days=i)
-            days_list.append({
-                "date": d.isoformat(),
-                "temp_max": base_t_mean + 6.0,
-                "temp_min": max(2.0, base_t_mean - 6.0),
-                "temp_mean": base_t_mean,
-                "rain_mm": base_rain if i % 4 == 1 else 0.0,
-                "et0_mm": base_et0
-            })
-
-        return {
-            "source": "climate-normals-fallback",
-            "lat": lat,
-            "lon": lon,
-            "elevation": 150.0,
-            "current_soil_temp_c": round(base_t_mean - 1.0, 1),
-            "current_soil_moisture_m3m3": 0.15 if is_arid else 0.28,
-            "forecast": days_list,
-            "summary_7d": {
-                "t_min": round(base_t_mean - 6.0, 1),
-                "t_max": round(base_t_mean + 6.0, 1),
-                "t_mean": round(base_t_mean, 1),
-                "rain_sum_mm": round(base_rain, 1),
-                "et0_sum_mm": round(base_et0 * days, 1),
-                "estimated_annual_rain_mm": 150.0 if is_arid else 550.0
-            }
+                # Measured over the trailing 365 days, or None when the
+                # archive could not be reached. Never extrapolated.
+                "annual_rain_mm": annual_rain,
+            },
         }

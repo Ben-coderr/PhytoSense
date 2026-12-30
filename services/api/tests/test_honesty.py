@@ -148,3 +148,145 @@ def test_prediction_endpoint_flags_plants_without_chemistry():
             assert body["predicted_activities"] == []
         checked += 1
     assert checked > 50
+
+
+# ---------------------------------------------------------------------------
+# Agronomy: no synthesised weather, no assumed soil measurements
+# ---------------------------------------------------------------------------
+
+def test_weather_unavailable_returns_503_not_invented_numbers(monkeypatch):
+    """
+    When Open-Meteo cannot be reached the endpoints must say so.
+
+    The provider used to answer with a week of weather derived from the
+    latitude -- a fixed temperature, rain every fourth day, a fixed ET0 -- and
+    every downstream figure was computed from it without any marker.
+    """
+    from app.providers.agro.open_meteo import WeatherUnavailable
+    from app.services.cultivation_service import cultivation_service
+
+    async def _unavailable(*args, **kwargs):
+        raise WeatherUnavailable("network down")
+
+    monkeypatch.setattr(
+        cultivation_service.weather_provider, "get_agro_weather", _unavailable
+    )
+
+    for call in (
+        lambda: client.post(
+            "/v1/cultivation/suitability",
+            json={"lat": 36.75, "lon": 3.06, "scientific_name": "Thymus vulgaris"},
+        ),
+        lambda: client.get(
+            "/v1/cultivation/irrigation?lat=36.75&lon=3.06&scientific_name=Thymus%20vulgaris"
+        ),
+        lambda: client.get(
+            "/v1/cultivation/calendar?lat=36.75&lon=3.06&scientific_name=Thymus%20vulgaris"
+        ),
+    ):
+        res = call()
+        assert res.status_code == 503, res.text
+        assert res.json()["detail"]["error"] == "weather_unavailable"
+
+
+def test_no_synthesised_weather_fallback_exists():
+    """The latitude-derived weather generator must stay deleted."""
+    from app.providers.agro import open_meteo
+
+    assert not hasattr(open_meteo.OpenMeteoProvider, "_fallback_agro_weather")
+
+
+def test_soil_ph_is_not_assumed(monkeypatch):
+    """
+    Soil pH must only be scored when measured. It used to default to 7.2 and be
+    returned as `current_val`, indistinguishable from a real soil test.
+    """
+    from app.services.cultivation_service import cultivation_service
+
+    async def _weather(*args, **kwargs):
+        return {
+            "source": "test",
+            "lat": 36.75,
+            "lon": 3.06,
+            "current_soil_temp_c": 14.0,
+            "current_soil_moisture_m3m3": 0.2,
+            "forecast": [],
+            "summary_7d": {
+                "t_min": 9.0, "t_max": 20.0, "t_mean": 14.5,
+                "rain_sum_mm": 5.0, "et0_sum_mm": 12.0,
+                "annual_rain_mm": None,
+            },
+        }
+
+    monkeypatch.setattr(cultivation_service.weather_provider, "get_agro_weather", _weather)
+
+    res = client.post(
+        "/v1/cultivation/suitability",
+        json={"lat": 36.75, "lon": 3.06, "scientific_name": "Thymus vulgaris"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert "soil_ph" not in body["factors"]
+    assert "soil_ph" in body["not_assessed"]
+    # Rainfall was unavailable too, so it must not be scored either.
+    assert "precipitation" not in body["factors"]
+    assert "precipitation" in body["not_assessed"]
+
+    # With a measurement supplied, it is scored and marked as measured.
+    res2 = client.post(
+        "/v1/cultivation/suitability",
+        json={"lat": 36.75, "lon": 3.06, "scientific_name": "Thymus vulgaris", "soil_ph": 7.8},
+    )
+    assert res2.status_code == 200
+    factors = res2.json()["factors"]
+    assert factors["soil_ph"]["current_val"] == 7.8
+    assert factors["soil_ph"]["measured"] is True
+
+
+def test_annual_rainfall_is_measured_not_extrapolated():
+    """
+    Annual rainfall must come from the archive, never from a week of forecast.
+    The old proxy was `week_total * 52 * 0.4 + 350`.
+    """
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "app" / "providers" / "agro" / "open_meteo.py"
+    text = src.read_text(encoding="utf-8")
+    assert "* 52.0 * 0.4" not in text
+    assert "estimated_annual_rain_mm" not in text
+    assert "ARCHIVE_URL" in text
+
+
+# ---------------------------------------------------------------------------
+# The mobile bundle must carry the real catalogue, not a parallel invented one
+# ---------------------------------------------------------------------------
+
+def test_mobile_seed_matches_curated_catalogue():
+    """
+    The offline mobile engine scores this exported seed. If it drifts from the
+    database, the app ships different answers offline than online.
+    """
+    import json
+    from pathlib import Path
+
+    from app.db import repository as repo
+
+    seed_path = (
+        Path(__file__).resolve().parents[3]
+        / "apps" / "mobile" / "src" / "lib" / "db" / "plants_seed.json"
+    )
+    if not seed_path.exists():
+        import pytest
+
+        pytest.skip("mobile seed not exported in this checkout")
+
+    seed = json.loads(seed_path.read_text(encoding="utf-8"))
+    catalogue = repo.all_plants_with_context()
+
+    assert len(seed) == len(catalogue)
+    by_id = {p["id"]: p for p in catalogue}
+    for entry in seed:
+        plant = by_id[entry["id"]]
+        assert entry["accepted_name"] == plant["scientific_name"]
+        assert len(entry["activities"]) == len(plant["activities"])
+        assert len(entry["safety_flags"]) == len(plant["safety_flags"])
