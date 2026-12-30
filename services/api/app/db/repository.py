@@ -88,14 +88,14 @@ def _shape_plant(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
             # COALESCE: a NULL kind must still count as a primary name, and
             # `NULL != 'synonym'` is NULL (falsy) in SQL, which would drop it.
             "SELECT lang, name, notes FROM plant_name "
-            "WHERE plant_id = ? AND COALESCE(kind, '') != 'synonym'",
+            "WHERE plant_id = ? AND COALESCE(kind, '') NOT IN ('synonym', 'alt_name')",
             (plant_id,),
         )
     }
     synonyms = [
         r["name"]
         for r in conn.execute(
-            "SELECT name FROM plant_name WHERE plant_id = ? AND kind = 'synonym'",
+            "SELECT name FROM plant_name WHERE plant_id = ? AND kind = 'alt_name'",
             (plant_id,),
         )
     ]
@@ -114,19 +114,27 @@ def _shape_plant(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
             "label_fr": r["label_fr"],
             "label_en": r["label_en"],
             "label_ar": r["label_ar"],
-            "evidence_grade": r["evidence_grade"],
+            # What the source study actually supports, replacing the old
+            # hardcoded A/B/C/D grade that was 'C' on every row.
+            "evidence_basis": r["evidence_basis"],
+            "reported_strength": r["reported_strength"],
+            "source_excerpt": r["source_excerpt"],
         }
         for r in conn.execute(
-            "SELECT a.code, a.label_fr, a.label_en, a.label_ar, pa.evidence_grade "
+            "SELECT a.code, a.label_fr, a.label_en, a.label_ar, "
+            "pa.evidence_basis, pa.reported_strength, pa.source_excerpt "
             "FROM plant_activity pa JOIN activity a ON a.id = pa.activity_id "
             "WHERE pa.plant_id = ? ORDER BY a.code",
             (plant_id,),
         )
     ]
     safety = [
-        {"flag": r["flag"], "severity": r["severity"], "route": r["applies_to_route"], "note": r["note"]}
+        {
+            "flag": r["flag"], "severity": r["severity"],
+            "route": r["applies_to_route"], "note": r["note"], "basis": r["basis"],
+        }
         for r in conn.execute(
-            "SELECT flag, severity, applies_to_route, note FROM safety_flag WHERE plant_id = ?",
+            "SELECT flag, severity, applies_to_route, note, basis FROM safety_flag WHERE plant_id = ?",
             (plant_id,),
         )
     ]

@@ -15,10 +15,11 @@ from ..db import repository as repo
 
 ONTOLOGY_PATH = Path(__file__).resolve().parents[2] / "config" / "need_ontology.yaml"
 
-# Grades come from the source study's design. Until the pipeline derives them
-# per-record, every row carries 'C', so this weighting is deliberately flat
-# enough that it cannot masquerade as clinical evidence grading.
-EVIDENCE_WEIGHTS = {"A": 1.0, "B": 0.75, "C": 0.50, "D": 0.25}
+# Weighted by what the source study actually did, which is derivable from its
+# text -- unlike the previous A/B/C/D ladder, which was hardcoded to 'C' on
+# every row while implying clinical evidence tiers.
+BASIS_WEIGHTS = {"in_vivo": 1.0, "in_vitro": 0.7, "unspecified": 0.5}
+STRENGTH_WEIGHTS = {"strong": 1.0, "unspecified": 0.75, "weak": 0.4}
 
 _ontology_cache: Optional[dict] = None
 
@@ -123,9 +124,18 @@ def recommend_plants_for_need(
             continue
 
         s_activity = sum(target_weights[code] for code in matched)
-        grades = [plant_activities[c].get("evidence_grade") or "C" for c in matched]
-        best_grade = min(grades)
-        s_evidence = EVIDENCE_WEIGHTS.get(best_grade, 0.5)
+        # Score on the best-supported matching activity.
+        def evidence_of(code: str) -> float:
+            a = plant_activities[code]
+            return (
+                BASIS_WEIGHTS.get(a.get("evidence_basis") or "unspecified", 0.5)
+                * STRENGTH_WEIGHTS.get(a.get("reported_strength") or "unspecified", 0.75)
+            )
+
+        best_code = max(matched, key=evidence_of)
+        s_evidence = evidence_of(best_code)
+        best_basis = plant_activities[best_code].get("evidence_basis") or "unspecified"
+        best_strength = plant_activities[best_code].get("reported_strength") or "unspecified"
         s_route = 1.0 if (not preferred_route or preferred_route == "any") else 0.8
 
         # 0.50 activity match + 0.25 evidence + 0.15 local availability + 0.10 route.
@@ -150,7 +160,9 @@ def recommend_plants_for_need(
                     "local_availability": 1.0,
                     "route_suitability": s_route,
                 },
-                "evidence_grade": best_grade,
+                "evidence_basis": best_basis,
+                "reported_strength": best_strength,
+                "evidence_excerpt": plant_activities[best_code].get("source_excerpt"),
                 "source_study": plant["source_study"],
                 "matched_activities": matched,
                 "part_used": plant["part_used"],
