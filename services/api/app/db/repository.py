@@ -403,4 +403,50 @@ def catalogue_stats() -> dict:
             "plants_without_activity": conn.execute(
                 "SELECT COUNT(*) FROM plant WHERE id NOT IN (SELECT plant_id FROM plant_activity)"
             ).fetchone()[0],
+            # The distributions below are what the landing page charts. They
+            # are read here rather than written into the page so the figures
+            # can never drift from the database.
+            "activity_distribution": [
+                {
+                    "code": row["code"],
+                    "label_fr": row["label_fr"],
+                    "label_en": row["label_en"],
+                    "label_ar": row["label_ar"],
+                    "count": row["n"],
+                }
+                for row in conn.execute(
+                    """
+                    SELECT a.code, a.label_fr, a.label_en, a.label_ar, COUNT(*) AS n
+                    FROM plant_activity pa
+                    JOIN activity a ON a.id = pa.activity_id
+                    GROUP BY a.code
+                    ORDER BY n DESC
+                    """
+                ).fetchall()
+            ],
+            # in_vivo / in_vitro / unspecified. Most of this catalogue is not
+            # clinically established, and the page says so with this figure.
+            "evidence_basis": {
+                row["evidence_basis"]: row["n"]
+                for row in conn.execute(
+                    """
+                    SELECT evidence_basis, COUNT(*) AS n
+                    FROM plant_activity
+                    GROUP BY evidence_basis
+                    """
+                ).fetchall()
+            },
+            "family_distribution": [
+                {"family": row["family"], "count": row["n"]}
+                for row in conn.execute(
+                    """
+                    SELECT family, COUNT(*) AS n
+                    FROM plant
+                    WHERE family IS NOT NULL AND TRIM(family) != ''
+                    GROUP BY family
+                    ORDER BY n DESC
+                    LIMIT 8
+                    """
+                ).fetchall()
+            ],
         }

@@ -17,6 +17,7 @@ import {
 import { useLanguage } from "../i18n/LanguageContext";
 import InteractiveAppSimulator from "../components/InteractiveAppSimulator";
 import { Binomial } from "../components/Binomial";
+import { CatalogueCharts } from "../components/CatalogueCharts";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -30,6 +31,12 @@ const REPO_URL = "https://github.com/Ben-coderr/PhytoSense";
  * the API reports, so they cannot drift away from the database.
  */
 const FALLBACK_STATS = { plant_count: 155, activity_links: 253, safety_flags: 52 };
+
+type Catalogue = {
+  activity_distribution?: { code: string; label_fr: string; label_en: string; label_ar: string; count: number }[];
+  evidence_basis?: Record<string, number>;
+  family_distribution?: { family: string; count: number }[];
+};
 
 type Stats = typeof FALLBACK_STATS;
 
@@ -48,6 +55,7 @@ export default function Home() {
   const { t, language, isRtl } = useLanguage();
   const [stats, setStats] = useState<Stats>(FALLBACK_STATS);
   const [caps, setCaps] = useState<Record<string, Capability> | null>(null);
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [specimen, setSpecimen] = useState<Specimen | null>(null);
 
   useEffect(() => {
@@ -67,6 +75,7 @@ export default function Home() {
           });
         }
         setCaps(data);
+        setCatalogue(data.catalogue ?? null);
       } catch {
         /* The page already shows the real figures; leave them as they are. */
       }
@@ -239,8 +248,27 @@ export default function Home() {
         </div>
       </section>
 
+      {/* What the catalogue holds ---------------------------------------- */}
+      {catalogue?.activity_distribution?.length ? (
+        <section className="band">
+          <div className="band-inner">
+            <div className="section-header">
+              <h2>{t.landing.chartsTitle}</h2>
+              <p>{t.landing.chartsSub}</p>
+            </div>
+            <CatalogueCharts
+              activities={catalogue.activity_distribution}
+              evidence={catalogue.evidence_basis ?? {}}
+              families={catalogue.family_distribution ?? []}
+              language={language}
+              t={t.landing as unknown as Record<string, string>}
+            />
+          </div>
+        </section>
+      ) : null}
+
       {/* How a query runs ------------------------------------------------ */}
-      <section className="band">
+      <section className="band band-sunk">
         <div className="band-inner">
           <div className="section-header">
             <h2>{t.landing.stepsTitle}</h2>

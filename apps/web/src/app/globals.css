@@ -2646,3 +2646,89 @@ label { font-size: var(--t-sm); font-weight: 500; color: var(--ink-mid); }
   .lang-select { width: 100%; }
   .nav-btn { justify-content: center; }
 }
+
+/* --------------------------------------------------------------------------
+   Catalogue charts
+   The page's visual anchor, built from the catalogue's own figures.
+   -------------------------------------------------------------------------- */
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.charts-grid > :first-child { grid-row: span 2; }
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  padding: var(--s-5);
+  box-shadow: var(--shadow-xs);
+}
+.chart-head h3 {
+  font-size: var(--t-md);
+  margin-bottom: var(--s-2);
+}
+.chart-head p { font-size: var(--t-sm); color: var(--ink-muted); margin: 0; }
+
+.bar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 9rem) minmax(0, 1fr) 2.5rem;
+  gap: var(--s-3);
+  align-items: center;
+  font-size: var(--t-sm);
+}
+.bar-label { color: var(--ink-mid); overflow-wrap: anywhere; }
+.bar-track {
+  height: 8px;
+  background: var(--surface-sunk);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+}
+.bar-fill-quiet { background: var(--accent-edge); }
+.bar-value { text-align: end; color: var(--ink); font-weight: 500; }
+
+/* Evidence: three segments on one rule, strongest first. */
+.stack-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-sunk);
+}
+.stack-seg { display: block; height: 100%; }
+.seg-vivo   { background: var(--accent); }
+.seg-vitro  { background: var(--accent-bright); opacity: 0.55; }
+.seg-unspec { background: var(--rule-strong); }
+
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  align-items: center;
+  font-size: var(--t-sm);
+}
+.swatch { width: 10px; height: 10px; border-radius: 3px; }
+.swatch-vivo   { background: var(--accent); }
+.swatch-vitro  { background: var(--accent-bright); opacity: 0.55; }
+.swatch-unspec { background: var(--rule-strong); }
+.legend-name { color: var(--ink-mid); }
+.legend-value { color: var(--ink); font-weight: 500; }
+.legend-unit { color: var(--ink-faint); font-weight: 400; }
+
+@media (max-width: 860px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .charts-grid > :first-child { grid-row: auto; }
+}

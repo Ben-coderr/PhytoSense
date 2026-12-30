@@ -63,6 +63,9 @@ def get_capabilities():
             "activity_links": catalogue_stats.get("activity_links", 0),
             "safety_flags": catalogue_stats.get("safety_flags", 0),
             "plants_without_activity": catalogue_stats.get("plants_without_activity", 0),
+            "activity_distribution": catalogue_stats.get("activity_distribution", []),
+            "evidence_basis": catalogue_stats.get("evidence_basis", {}),
+            "family_distribution": catalogue_stats.get("family_distribution", []),
             "features": ["search", "recommend", "diagnose", "monograph"],
         },
         "photo_identification": {

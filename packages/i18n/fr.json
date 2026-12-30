@@ -75,7 +75,19 @@
     "footerApk": "APK Android",
     "footerSource": "Code source",
     "footerRights": "PhytoSense",
-    "footerDisclaimer": "Ne remplace pas un avis médical professionnel. Consultez un praticien qualifié avant tout usage thérapeutique d'une plante."
+    "footerDisclaimer": "Ne remplace pas un avis médical professionnel. Consultez un praticien qualifié avant tout usage thérapeutique d'une plante.",
+    "chartsTitle": "Ce que contient le catalogue",
+    "chartsSub": "Lu en direct dans la base, y compris la part la moins flatteuse.",
+    "activityTitle": "Activités enregistrées",
+    "activitySub": "Répartition des 253 liens d'activité par type.",
+    "evidenceTitle": "Sur quoi reposent les preuves",
+    "evidenceSub": "L'essentiel de ce catalogue n'est pas cliniquement établi, et l'application ne le présente jamais comme tel. L'orientation thérapeutique pondère l'in vivo au-dessus de l'in vitro, et l'in vitro au-dessus du non précisé.",
+    "familyTitle": "Principales familles",
+    "inVivo": "In vivo",
+    "inVitro": "In vitro",
+    "unspecified": "Non précisé par la source",
+    "links": "liens",
+    "species": "espèces"
   },
   "dashboard": {
     "title": "Catalogue",
@@ -425,5 +437,28 @@
       "disclaimer": "Avertissement Scientifique & Clinique : Les informations présentées sont générées par pharmacologie computationnelle et revue de la littérature académique. Elles sont strictement destinées à la recherche et à l'éducation.",
       "back": "Retour"
     }
+  },
+  "demo": {
+    "back": "Retour au site",
+    "share": "Copier le lien de la démo",
+    "copied": "Lien copié",
+    "apk": "APK Android (v2.0.0)",
+    "eyebrow": "Fonctionne dans le navigateur",
+    "title": "L'application mobile, ici même",
+    "desc": "La version même qui est distribuée en APK Android, exécutée dans cette page. Elle interroge l'API en direct : ce que vous voyez est le vrai catalogue, pas une maquette.",
+    "calloutTitle": "Vous l'envoyez à quelqu'un sur iPhone ?",
+    "calloutBody": "Copiez le lien ci-dessus. Ouvert dans Safari, il donne accès à la démo complète, sans installation.",
+    "spec1Title": "Identification par photo",
+    "spec1Desc": "Pl@ntNet d'abord, Kindwise en secours, le nom renvoyé étant rapproché du catalogue. Nécessite une clé et une connexion ; il n'existe pas d'équivalent hors-ligne, et l'application le dit plutôt que de deviner.",
+    "spec2Title": "Irrigation FAO-56",
+    "spec2Desc": "Évapotranspiration de référence issue des données Open-Meteo en direct et coefficient cultural tiré des paramètres ECOCROP de chaque espèce, avec une pluviométrie mesurée sur les 365 derniers jours.",
+    "spec3Title": "Catalogue trilingue hors-ligne",
+    "spec3Desc": "Un index SQLite plein texte de 155 taxons, consultable hors-ligne en latin, français et arabe : composition et activités telles que les études sources les rapportent, avec des alertes de sécurité documentées. Le catalogue ne contient aucune posologie.",
+    "spec4Title": "Projet de fin d'études, UMAB 2026",
+    "spec4Desc": "Projet de fin d'études réalisé par Benkorich Abdenour, sous supervision de l'Université de Mostaganem.",
+    "viewMobile": "Mobile",
+    "viewWeb": "Web",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter"
   }
 }

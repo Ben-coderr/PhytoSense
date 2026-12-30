@@ -75,7 +75,19 @@
     "footerApk": "Android APK",
     "footerSource": "Source code",
     "footerRights": "PhytoSense",
-    "footerDisclaimer": "Not a substitute for professional medical advice. Consult a qualified practitioner before any therapeutic use of a plant."
+    "footerDisclaimer": "Not a substitute for professional medical advice. Consult a qualified practitioner before any therapeutic use of a plant.",
+    "chartsTitle": "What the catalogue holds",
+    "chartsSub": "Read live from the database, including the part that is least flattering.",
+    "activityTitle": "Recorded activities",
+    "activitySub": "How the 253 activity links fall across activity types.",
+    "evidenceTitle": "What the evidence rests on",
+    "evidenceSub": "Most of this catalogue is not clinically established, and the app never presents it as if it were. Therapeutic matching weights in vivo evidence above in vitro, and in vitro above unspecified.",
+    "familyTitle": "Largest families",
+    "inVivo": "In vivo",
+    "inVitro": "In vitro",
+    "unspecified": "Not specified by the source",
+    "links": "links",
+    "species": "species"
   },
   "dashboard": {
     "title": "Catalogue",
@@ -425,5 +437,28 @@
       "disclaimer": "Scientific & Clinical Disclaimer: The information presented is generated via computational pharmacology and academic literature cross-referencing. It is strictly intended for scientific research and educational purposes.",
       "back": "Back"
     }
+  },
+  "demo": {
+    "back": "Back to the site",
+    "share": "Copy demo link",
+    "copied": "Link copied",
+    "apk": "Android APK (v2.0.0)",
+    "eyebrow": "Runs in the browser",
+    "title": "The mobile app, running here",
+    "desc": "The same build that ships as the Android APK, running in this page. It talks to the live API, so what you see is the real catalogue, not a mock-up.",
+    "calloutTitle": "Sending this to someone on an iPhone?",
+    "calloutBody": "Copy the link above. Opening it in Safari gives them the full demo, with no install.",
+    "spec1Title": "Photo identification",
+    "spec1Desc": "Pl@ntNet first, Kindwise as a fallback, with the returned name matched against the catalogue. Needs a key and a connection; there is no offline equivalent, and the app says so rather than guessing.",
+    "spec2Title": "FAO-56 irrigation",
+    "spec2Desc": "Reference evapotranspiration from live Open-Meteo data and a crop coefficient from each species' ECOCROP parameters, with rainfall measured over the trailing 365 days.",
+    "spec3Title": "Trilingual offline catalogue",
+    "spec3Desc": "An SQLite full-text index of 155 taxa, searchable offline in Latin, French and Arabic: composition and activities as the source studies reported them, with documented safety flags. The catalogue holds no dosages.",
+    "spec4Title": "Master's project, UMAB 2026",
+    "spec4Desc": "A final-year project by Benkorich Abdenour, supervised at the University of Mostaganem.",
+    "viewMobile": "Phone",
+    "viewWeb": "Web",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit"
   }
 }

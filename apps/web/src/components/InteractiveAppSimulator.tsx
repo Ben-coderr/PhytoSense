@@ -32,6 +32,7 @@ import {
   Minimize2,
 } from "lucide-react";
 import styles from "./InteractiveAppSimulator.module.css";
+import { useLanguage } from "../i18n/LanguageContext";
 
 // Curated Endemic Flora Data matching mobile Expo database
 
@@ -117,6 +118,7 @@ export default function InteractiveAppSimulator({
   initialMode = "mobile",
 }: InteractiveAppSimulatorProps = {}) {
   const [activeTab, setActiveTab] = useState<"home" | "scan" | "search" | "recommend" | "garden">("home");
+  const { t } = useLanguage();
   const [viewMode, setViewMode] = useState<"mobile" | "web">(initialMode);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [simLang, setSimLang] = useState<"en" | "fr" | "ar">("fr");
@@ -931,24 +933,24 @@ export default function InteractiveAppSimulator({
             <button
               className={`${styles.viewModeBtn} ${viewMode === "mobile" ? styles.viewModeBtnActive : ""}`}
               onClick={() => setViewMode("mobile")}
-              title="Affichage Application Mobile (iPhone 16 Pro)"
+              title={t.demo.viewMobile}
             >
               <Smartphone size={14} />
-              <span>Mobile (iPhone)</span>
+              <span>{t.demo.viewMobile}</span>
             </button>
             <button
               className={`${styles.viewModeBtn} ${viewMode === "web" ? styles.viewModeBtnActive : ""}`}
               onClick={() => setViewMode("web")}
-              title="Affichage Application Web Plein Écran"
+              title={t.demo.viewWeb}
             >
               <Monitor size={14} />
-              <span>Vue Web Normale</span>
+              <span>{t.demo.viewWeb}</span>
             </button>
           </div>
 
           <span className={styles.liveBadge}>
             <span className={styles.liveDot}></span>
-            {viewMode === "mobile" ? "EXPO SDK 57" : "WEB APP PLEIN ÉCRAN"}
+            Live API
           </span>
         </div>
 
@@ -981,7 +983,7 @@ export default function InteractiveAppSimulator({
             title={isFullscreen ? "Quitter le plein écran" : "Plein écran complet"}
           >
             {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-            <span>{isFullscreen ? "Quitter" : "Plein Écran"}</span>
+            <span>{isFullscreen ? t.demo.exitFullscreen : t.demo.fullscreen}</span>
           </button>
         </div>
       </div>
@@ -1190,7 +1192,7 @@ export default function InteractiveAppSimulator({
                 title={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
               >
                 {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-                <span>{isFullscreen ? "Réduire" : "Plein Écran"}</span>
+                <span>{isFullscreen ? t.demo.exitFullscreen : t.demo.fullscreen}</span>
               </button>
 
               <div
