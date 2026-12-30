@@ -483,13 +483,22 @@ def verify_ui():
         )
         return res.stdout + res.stderr
 
-    def ref_for(pattern: str) -> str:
+    def ref_for(pattern: str, exact: bool = False) -> str:
         """The ref of the first interactive element matching `pattern`.
 
         Snapshot lines look like: `- button "Therapeutic matching" [ref=e83]`.
+
+        With `exact`, the quoted label must equal `pattern`. Needed because a
+        substring match on "Search" finds the "Search & identify" tab before
+        the Search button, and clicking the tab looks exactly like a search
+        that returned nothing.
         """
         for line in ab("snapshot", "-i", timeout=120).splitlines():
-            if pattern.lower() not in line.lower():
+            if exact:
+                label = re.search(r'"([^"]*)"', line)
+                if not label or label.group(1).strip().lower() != pattern.lower():
+                    continue
+            elif pattern.lower() not in line.lower():
                 continue
             match = re.search(r"\[ref=(e\d+)\]", line)
             if match:
@@ -510,6 +519,33 @@ def verify_ui():
             ]
             check(f"{label} has no console errors", not errors,
                   "clean" if not errors else errors[0][:120])
+
+        # The catalogue tab's search, driven through the browser. This one is
+        # here because it broke and nothing caught it: the page still called
+        # the /api/* mirror after the API was consolidated onto /v1, so every
+        # search 404'd and reported "No plants found" for species that are
+        # plainly in the catalogue. Calling the API directly would not have
+        # found it -- only going through the page's own fetch does.
+        ab("open", f"{WEB_BASE}/dashboard", timeout=120)
+        time.sleep(6)
+        ab("type", "input", "Thymus", timeout=60)
+        time.sleep(1)
+        search_ref = ref_for("Search", exact=True)
+        if not search_ref:
+            check("Dashboard catalogue search runs", False, "no Search button found")
+        else:
+            ab("click", f"@{search_ref}", timeout=60)
+            time.sleep(5)
+            body = ab("snapshot", timeout=120)
+            low = body.lower()
+            found = "ciliatus" in low or "pallidus" in low
+            empty = "no plants found" in low or "aucune plante" in low
+            check(
+                "Dashboard catalogue search returns the species",
+                found and not empty,
+                "Thymus found" if found and not empty
+                else "search returned nothing for a species that is in the catalogue",
+            )
 
         # Each dashboard tab must actually produce something. A tab that
         # renders its form and then does nothing when clicked is what passed

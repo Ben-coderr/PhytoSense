@@ -586,7 +586,7 @@ export default function GardenScreen() {
                   onPress={() => handleToggleSymptom(sym.id)}
                 >
                   <Text style={[styles.symptomChipText, isSelected && styles.symptomChipTextActive]}>
-                    {isSelected ? '✓ ' : '+ '}
+                    {isSelected ? '' : '+ '}
                     {sym.label}
                   </Text>
                 </TouchableOpacity>

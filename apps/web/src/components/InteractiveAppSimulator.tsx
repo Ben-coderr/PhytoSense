@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import styles from "./InteractiveAppSimulator.module.css";
 
-// 🌿 Curated Endemic Flora Data matching mobile Expo database
+// Curated Endemic Flora Data matching mobile Expo database
 
 // This demo drives the real API. There is no bundled sample data: the catalogue,
 // the recommendations and the agronomy figures below are the same ones the

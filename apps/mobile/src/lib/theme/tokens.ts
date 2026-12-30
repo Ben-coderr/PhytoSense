@@ -1,5 +1,5 @@
 /**
- * 🌿 PhytoSense v2 Mobile Design Tokens
+ * PhytoSense v2 Mobile Design Tokens
  * Premium White / Light Theme with Emerald Botanical Accents
  */
 

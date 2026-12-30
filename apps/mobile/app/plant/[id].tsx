@@ -456,7 +456,7 @@ Does not substitute professional advice from a licensed medical specialist.
                 {safetyFlags.length > 0 ? (
                   safetyFlags.map((flag, idx) => (
                     <Text key={idx} style={[styles.monoLine, { color: colors.accentAmber }]}>
-                      ⚠️ [{flag.flag}] {flag.note}
+                      [{flag.flag}] {flag.note}
                     </Text>
                   ))
                 ) : (

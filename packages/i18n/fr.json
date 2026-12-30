@@ -104,7 +104,7 @@
     "deepResearchBtn": "Recherche Approfondie",
     "deepResearchInitiated": "Recherche Approfondie Lancée",
     "deepResearching": "Notre IA analyse actuellement la composition chimique à partir de vastes données mondiales et la recoupe avec la base de données PhytoSense locale...",
-    "back": "← Retour aux résultats",
+    "back": "Retour aux résultats",
     "aiResearchWarning": "Cette plante n'est pas dans la base de données sélectionnée. L'IA a recherché ses propriétés et l'a comparée mathématiquement aux plantes locales connues.",
     "discoveredCompounds": "Composés Découverts",
     "predictedActivity": "Activité Thérapeutique Prédite",
@@ -172,7 +172,9 @@
       "insect_damage": "Morsures ou feuilles perforées",
       "whiteflies": "Mouches blanches / Aleurodes sous feuilles",
       "aphids": "Pucerons / miellat collant sur tiges"
-    }
+    },
+    "resultsFor": "Résultats pour",
+    "clear": "Effacer"
   },
   "mobile": {
     "headers": {

@@ -213,7 +213,9 @@ export default function Home() {
               const Icon = c.icon;
               return (
                 <article className="cap" key={c.title}>
-                  <Icon size={20} className="cap-icon" aria-hidden="true" />
+                  <span className="icon-tile">
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
                   <h3>{c.title}</h3>
                   <p>{c.desc}</p>
                   <div className="cap-status">

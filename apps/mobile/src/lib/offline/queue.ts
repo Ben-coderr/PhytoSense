@@ -1,5 +1,5 @@
 /**
- * 🌿 PhytoSense v2 Offline Action Queue
+ * PhytoSense v2 Offline Action Queue
  * Enables robust offline-first botanical observations in remote areas.
  * Actions are persisted locally in SQLite and synchronized automatically upon reconnection.
  */

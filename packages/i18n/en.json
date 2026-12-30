@@ -104,7 +104,7 @@
     "deepResearchBtn": "Deep Research",
     "deepResearchInitiated": "Deep Research Initiated",
     "deepResearching": "Our AI is currently analyzing chemical composition from vast global data and cross-referencing it with the local PhytoSense dataset...",
-    "back": "← Back to results",
+    "back": "Back to results",
     "aiResearchWarning": "This plant is not in the curated dataset. AI has researched its properties and mathematically compared it against known local plants.",
     "discoveredCompounds": "Discovered Compounds",
     "predictedActivity": "Predicted Therapeutic Activity",
@@ -172,7 +172,9 @@
       "insect_damage": "Chewed holes or margins",
       "whiteflies": "Whiteflies under foliage",
       "aphids": "Aphids / sticky honeydew"
-    }
+    },
+    "resultsFor": "Results for",
+    "clear": "Clear"
   },
   "mobile": {
     "headers": {

@@ -388,7 +388,7 @@ export default function JournalScreen() {
                   <Camera size={16} color={colors.primary} />
                   <Text style={styles.toolBtnText}>
                     {newPhotoUri
-                      ? `✓ ${t('mobile.journal.changePhoto', { defaultValue: 'Change Photo' })}`
+                      ? `${t('mobile.journal.changePhoto', { defaultValue: 'Change Photo' })}`
                       : t('mobile.journal.choosePhoto', { defaultValue: 'Add Photo' })}
                   </Text>
                 </TouchableOpacity>
@@ -403,7 +403,7 @@ export default function JournalScreen() {
                     {gpsLoading
                       ? t('common.loading', { defaultValue: 'Locating...' })
                       : currentGps
-                      ? `✓ ${t('mobile.journal.gpsAcquired', { defaultValue: 'GPS Tagged' })}`
+                      ? `${t('mobile.journal.gpsAcquired', { defaultValue: 'GPS Tagged' })}`
                       : t('mobile.journal.fetchGps', { defaultValue: 'Capture GPS' })}
                   </Text>
                 </TouchableOpacity>

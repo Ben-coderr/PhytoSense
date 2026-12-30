@@ -521,7 +521,7 @@ export default function HomeScreen() {
         </View>
         <TouchableOpacity onPress={() => router.push('/search')} activeOpacity={0.7}>
           <Text style={styles.seeAllText}>
-            {t('mobile.home.exploreAll', { defaultValue: 'Explore 155 Taxa' })} →
+            {t('mobile.home.exploreAll', { defaultValue: 'Explore 155 Taxa' })}
           </Text>
         </TouchableOpacity>
       </View>

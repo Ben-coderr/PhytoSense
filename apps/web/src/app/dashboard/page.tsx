@@ -22,6 +22,7 @@ import {
   MapPin,
   Calendar,
   AlertTriangle,
+  ArrowLeft,
   Leaf,
   Thermometer,
   ShieldCheck,
@@ -282,7 +283,7 @@ export default function Home() {
   const handleDeepResearch = async (scientificName: string) => {
     setResearchingPlant(true);
     try {
-      const res = await fetch(`/api/plants/research`, {
+      const res = await fetch(`/v1/research`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ scientific_name: scientificName }),
@@ -323,7 +324,7 @@ export default function Home() {
     setResearchingPlant(false);
 
     try {
-      const res = await fetch(`/api/plants/search?q=${encodeURIComponent(query)}`);
+      const res = await fetch(`/v1/plants/search?q=${encodeURIComponent(query)}`);
       if (!res.ok) {
         if (res.status === 404) throw new Error(t.dashboard.errorNotFound);
         throw new Error("Failed to search plants.");
@@ -341,7 +342,7 @@ export default function Home() {
     setPredicting(true);
     setPrediction(null);
     try {
-      const res = await fetch(`/api/plants/${plantId}/predict`);
+      const res = await fetch(`/v1/plants/${plantId}/predict`);
       if (!res.ok) throw new Error("Prediction failed.");
       const data = await res.json();
       setPrediction(data);
@@ -365,7 +366,7 @@ export default function Home() {
       const formData = new FormData();
       formData.append("image", file);
 
-      const res = await fetch(`/api/plants/identify`, {
+      const res = await fetch(`/v1/identify`, {
         method: "POST",
         body: formData,
       });
@@ -725,7 +726,7 @@ export default function Home() {
             {(results.length > 0 || aiGeneratedResults.length > 0 || lastQuery) && (
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
                 <p style={{ color: "var(--text-secondary)" }}>
-                  Résultats pour : <strong style={{ color: "var(--text-primary)" }}>{lastQuery || query}</strong>
+                  {t.dashboard.resultsFor} : <strong style={{ color: "var(--text-primary)" }}>{lastQuery || query}</strong>
                 </p>
                 <button
                   onClick={clearState}
@@ -1012,7 +1013,7 @@ export default function Home() {
                         <div style={{ background: "rgba(245, 158, 11, 0.1)", padding: "8px 12px", borderRadius: "8px", border: "1px solid rgba(245, 158, 11, 0.3)" }}>
                           {rec.safety_banners.map((b: any, idx: number) => (
                             <p key={idx} style={{ color: "var(--caution)", fontSize: "0.8rem", fontWeight: 500 }}>
-                              ⚠️ {b.note}
+                              <AlertTriangle size={13} aria-hidden="true" /> {b.note}
                             </p>
                           ))}
                         </div>
@@ -1174,7 +1175,7 @@ export default function Home() {
                         {f.current_val} {f.unit} · optimum {f.optimal}
                       </p>
                       {f.risk && (
-                        <p style={{ fontSize: "0.8rem", color: "var(--caution)", marginTop: "4px" }}>⚠️ {f.risk}</p>
+                        <p style={{ fontSize: "0.8rem", color: "var(--caution)", marginTop: "4px" }}>{f.risk}</p>
                       )}
                     </div>
                   ))}
@@ -1205,7 +1206,7 @@ export default function Home() {
                 {irrigationResult && (
                   <div style={{ marginBottom: "20px" }}>
                     <h4 style={{ fontSize: "1.1rem", color: "var(--info)", marginBottom: "10px" }}>
-                      💧 Besoin en eau sur 7 jours : {irrigationResult.weekly_total_litres_m2} L/m²
+                      <Droplets size={14} aria-hidden="true" /> Besoin en eau sur 7 jours : {irrigationResult.weekly_total_litres_m2} L/m²
                       <span style={{ fontWeight: 400, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
                         {" "}(Kc = {irrigationResult.crop_coefficient_kc})
                       </span>
@@ -1227,7 +1228,7 @@ export default function Home() {
                 {calendarResult && (
                   <div>
                     <h4 style={{ fontSize: "1.1rem", color: "var(--accent-deep)", marginBottom: "10px" }}>
-                      📅 Calendrier cultural (GDD 7 j : {calendarResult.gdd_accumulated_7d})
+                      <Calendar size={14} aria-hidden="true" /> Calendrier cultural (GDD 7 j : {calendarResult.gdd_accumulated_7d})
                     </h4>
                     <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", marginBottom: "10px" }}>
                       {calendarResult.calendar_grid?.map((m: any) => (
@@ -1252,7 +1253,7 @@ export default function Home() {
                     </div>
                     {calendarResult.alerts?.map((a: any, idx: number) => (
                       <p key={idx} style={{ color: "var(--critical)", fontSize: "0.88rem", marginTop: "4px" }}>
-                        ⚠️ {a.message}
+                        <AlertTriangle size={13} aria-hidden="true" /> {a.message}
                       </p>
                     ))}
                     <p style={{ color: "var(--ink-muted)", fontSize: "0.9rem", marginTop: "8px" }}>
@@ -1367,7 +1368,7 @@ export default function Home() {
                     <p style={{ color: "var(--ink-muted)", marginBottom: "16px", lineHeight: 1.6 }}>{d.description}</p>
 
                     <h4 style={{ fontSize: "1.05rem", color: "var(--accent-deep)", marginBottom: "8px" }}>
-                      🌱 {t.dashboard.naturalTreatments} :
+                      <Leaf size={14} aria-hidden="true" /> {t.dashboard.naturalTreatments} :
                     </h4>
                     <ul style={{ paddingLeft: "20px", lineHeight: "1.8", color: "var(--ink-muted)" }}>
                       {d.organic_treatment.map((tr: string, idx: number) => (
@@ -1406,7 +1407,7 @@ export default function Home() {
                   setPrediction(null);
                 }}
               >
-                {isRtl ? "→ " : "← "} {t.dashboard.back}
+                <ArrowLeft size={15} aria-hidden="true" style={isRtl ? { transform: "scaleX(-1)" } : undefined} /> {t.dashboard.back}
               </button>
 
               <button
@@ -1599,7 +1600,7 @@ export default function Home() {
                       5. Sécurité d'Emploi & Avertissements
                     </h4>
                     <p style={{ color: "var(--caution)", fontWeight: 600, fontSize: "0.9rem" }}>
-                      ⚠️ Déconseillé chez la femme enceinte et allaitante sans avis médical formel. Ne pas dépasser les posologies traditionnelles recommandées.
+                      Déconseillé chez la femme enceinte et allaitante sans avis médical formel. Ne pas dépasser les posologies traditionnelles recommandées.
                     </p>
                   </div>
 
