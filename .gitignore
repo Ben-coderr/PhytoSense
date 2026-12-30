@@ -74,3 +74,7 @@ venv/
 
 # Local Python environment
 .venv/
+
+# Android signing material. The keystore cannot be regenerated: losing it
+# means no further updates can be shipped to an existing install.
+apps/mobile/credentials/

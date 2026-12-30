@@ -3,7 +3,7 @@ import { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   name: 'PhytoSense',
   slug: 'phytosense',
-  version: '2.0.0',
+  version: '2.1.0',
   scheme: 'phytosense',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
@@ -22,6 +22,7 @@ const config: ExpoConfig = {
       backgroundColor: '#FFFFFF',
     },
     package: 'com.phytosense.app',
+    versionCode: 2,
     permissions: [
       'CAMERA',
       'READ_EXTERNAL_STORAGE',
