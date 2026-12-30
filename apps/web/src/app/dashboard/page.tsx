@@ -344,10 +344,11 @@ export default function Home() {
     try {
       const res = await fetch(`/v1/plants/${plantId}/predict`);
       if (!res.ok) throw new Error("Prediction failed.");
+      if (!res.ok) throw new Error(await describeError(res));
       const data = await res.json();
       setPrediction(data);
     } catch (err: any) {
-      alert(err.message);
+      setError(err?.message || t.dashboard.errorUpload);
     } finally {
       setPredicting(false);
     }
@@ -371,10 +372,7 @@ export default function Home() {
         body: formData,
       });
 
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.detail || t.dashboard.errorUpload);
-      }
+      if (!res.ok) throw new Error(await describeError(res));
 
       const data = await res.json();
       processPlantResponse(data, data.results?.[0]?.scientific_name || "Image Upload");

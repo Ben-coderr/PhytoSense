@@ -2732,3 +2732,29 @@ label { font-size: var(--t-sm); font-weight: 500; color: var(--ink-mid); }
   .charts-grid { grid-template-columns: 1fr; }
   .charts-grid > :first-child { grid-row: auto; }
 }
+
+/* Hero product shot. Sized to the column, never wider than it. */
+.hero-visual {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.hero-image {
+  width: 100%;
+  height: auto;
+  max-width: 560px;
+  object-fit: contain;
+}
+
+/* The specimen record sits across the full width of the catalogue section,
+   under the charts drawn from the same table. */
+.specimen-slot { grid-column: 1 / -1; margin-top: var(--s-4); }
+.specimen-slot .specimen { box-shadow: var(--shadow-sm); }
+.specimen-slot .specimen-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4) var(--s-6);
+}
+@media (max-width: 760px) {
+  .specimen-slot .specimen-body { grid-template-columns: 1fr; }
+}

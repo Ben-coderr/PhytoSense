@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -157,55 +158,16 @@ export default function Home() {
           </dl>
         </div>
 
-        {/* A real record from the catalogue, in place of a stock photograph
-            of a plant the catalogue does not contain. */}
-        {specimen && (
-          <figure className="specimen" style={{ margin: 0 }}>
-            <div className="specimen-head">
-              <Binomial name={specimen.scientific_name} />
-              <Leaf size={17} style={{ color: "var(--accent)", flexShrink: 0 }} />
-            </div>
-            <div className="specimen-body">
-              {specimen.family && (
-                <div className="field">
-                  <span className="field-key">{t.landing.fieldFamily}</span>
-                  <span className="field-val">{specimen.family}</span>
-                </div>
-              )}
-              {specimen.part_used && (
-                <div className="field">
-                  <span className="field-key">{t.landing.fieldPart}</span>
-                  <span className="field-val">{specimen.part_used}</span>
-                </div>
-              )}
-              {specimen.activities.length > 0 && (
-                <div className="field">
-                  <span className="field-key">{t.landing.fieldActivity}</span>
-                  <span className="field-val chip-row">
-                    {specimen.activities.map((a) => (
-                      <span key={a.code} className="chip chip-ok">
-                        {activityLabel(a)}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              )}
-              {specimen.compounds.length > 0 && (
-                <div className="field">
-                  <span className="field-key">{t.landing.fieldCompounds}</span>
-                  <span className="field-val chip-row">
-                    {specimen.compounds.slice(0, 6).map((c) => (
-                      <span key={c} className="chip">
-                        {c}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              )}
-            </div>
-            <figcaption className="specimen-foot">{t.landing.specimenCaption}</figcaption>
-          </figure>
-        )}
+        <div className="hero-visual">
+          <Image
+            src="/hero_imge_v2.png"
+            alt=""
+            width={900}
+            height={900}
+            className="hero-image"
+            priority
+          />
+        </div>
       </section>
 
       {/* Capabilities ---------------------------------------------------- */}
@@ -263,6 +225,58 @@ export default function Home() {
               language={language}
               t={t.landing as unknown as Record<string, string>}
             />
+
+            {/* One record as it is actually stored, beside the figures drawn
+                from the same table. */}
+            <div className="specimen-slot">
+          {specimen && (
+            <figure className="specimen" style={{ margin: 0 }}>
+              <div className="specimen-head">
+                <Binomial name={specimen.scientific_name} />
+                <Leaf size={17} style={{ color: "var(--accent)", flexShrink: 0 }} />
+              </div>
+              <div className="specimen-body">
+                {specimen.family && (
+                  <div className="field">
+                    <span className="field-key">{t.landing.fieldFamily}</span>
+                    <span className="field-val">{specimen.family}</span>
+                  </div>
+                )}
+                {specimen.part_used && (
+                  <div className="field">
+                    <span className="field-key">{t.landing.fieldPart}</span>
+                    <span className="field-val">{specimen.part_used}</span>
+                  </div>
+                )}
+                {specimen.activities.length > 0 && (
+                  <div className="field">
+                    <span className="field-key">{t.landing.fieldActivity}</span>
+                    <span className="field-val chip-row">
+                      {specimen.activities.map((a) => (
+                        <span key={a.code} className="chip chip-ok">
+                          {activityLabel(a)}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                )}
+                {specimen.compounds.length > 0 && (
+                  <div className="field">
+                    <span className="field-key">{t.landing.fieldCompounds}</span>
+                    <span className="field-val chip-row">
+                      {specimen.compounds.slice(0, 6).map((c) => (
+                        <span key={c} className="chip">
+                          {c}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                )}
+              </div>
+              <figcaption className="specimen-foot">{t.landing.specimenCaption}</figcaption>
+            </figure>
+          )}
+            </div>
           </div>
         </section>
       ) : null}
