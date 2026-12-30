@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Camera,
   Sparkles,
@@ -71,30 +71,59 @@ const ALGERIA_LOCATIONS = [
   { name: "Ghardaïa (Mzab)", lat: 32.49, lon: 3.67 },
 ];
 
-const AVAILABLE_NEEDS = [
-  { id: "sommeil", label: "Sommeil & Insomnie", icon: "🌙" },
-  { id: "stress", label: "Stress & Anxiété", icon: "🧘" },
-  { id: "digestion", label: "Digestion & Ballonnements", icon: "🍵" },
-  { id: "peau", label: "Soins Cutanés & Acné", icon: "✨" },
-  { id: "douleur", label: "Douleurs Articulaires", icon: "🌿" },
-  { id: "toux", label: "Toux & Voies Respiratoires", icon: "🫁" },
-  { id: "immunite", label: "Défenses Immunitaires", icon: "🛡️" },
-  { id: "metabolisme", label: "Glycémie & Métabolisme", icon: "⚖️" },
-];
+// Needs and symptoms are fetched from the API at runtime.
+//
+// They used to be hardcoded here with ids like "sommeil" and "yellowing" that
+// the backend had never heard of, so the Needs tab always returned nothing and
+// the Diagnosis tab matched on one symptom out of eight. Deriving them from the
+// API makes that class of drift impossible.
+type NeedOption = {
+  key: string;
+  category: string;
+  label_en: string;
+  label_fr: string;
+  label_ar: string;
+  route_preference?: string;
+};
 
-const OBSERVABLE_SYMPTOMS = [
-  { id: "yellowing", label: "Jaunissement des feuilles (Chlorose)" },
-  { id: "leaf_spots", label: "Taches foliaires brunes ou nécrotiques" },
-  { id: "powdery_mildew", label: "Duvet blanc farineux (Oïdium)" },
-  { id: "wilting", label: "Flétrissement rapide malgré l'arrosage" },
-  { id: "leaf_curl", label: "Enroulement et déformation des feuilles" },
-  { id: "insect_damage", label: "Morsures ou feuilles perforées" },
-  { id: "whiteflies", label: "Mouches blanches / Aleurodes sous feuilles" },
-  { id: "aphids", label: "Pucerons / miellat collant sur tiges" },
-];
+type SymptomOption = {
+  id: string;
+  label_en: string;
+  label_fr: string;
+  label_ar: string;
+};
+
+const CATEGORY_ICONS: Record<string, string> = {
+  skin: "\u2728",
+  pain: "\ud83c\udf3f",
+  digestion: "\ud83c\udf75",
+  metabolism: "\u2696\ufe0f",
+  immunity: "\ud83d\udee1\ufe0f",
+  respiratory: "\ud83e\udec1",
+};
+
+/** Turn a failed response into a message worth showing the user. */
+async function describeError(res: Response): Promise<string> {
+  try {
+    const body = await res.json();
+    const detail = body?.detail;
+    if (typeof detail === "string") return detail;
+    if (detail?.message) return detail.message;
+    // FastAPI validation errors arrive as an array of field problems.
+    if (Array.isArray(detail)) {
+      return detail
+        .map((e: any) => `${(e.loc ?? []).slice(1).join(".")}: ${e.msg}`)
+        .join(" | ");
+    }
+  } catch {
+    /* response had no JSON body */
+  }
+  return `La requete a echoue (HTTP ${res.status}).`;
+}
+
 
 export default function Home() {
-  const { t, isRtl } = useLanguage();
+  const { t, isRtl, language } = useLanguage();
 
   // Navigation tab
   const [activeTab, setActiveTab] = useState<"catalog" | "recommend" | "agronomy" | "diagnose">("catalog");
@@ -125,24 +154,60 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  // Server capabilities: which features this deployment can actually run.
+  const [capabilities, setCapabilities] = useState<any>(null);
+
   // Recommender State
+  const [needsCatalog, setNeedsCatalog] = useState<NeedOption[]>([]);
   const [selectedNeeds, setSelectedNeeds] = useState<string[]>([]);
   const [excludePregnancy, setExcludePregnancy] = useState(false);
   const [pediatricSafe, setPediatricSafe] = useState(false);
-  const [recommendedPlants, setRecommendedPlants] = useState<any[]>([]);
+  const [asteraceaeAllergy, setAsteraceaeAllergy] = useState(false);
+  const [recommendData, setRecommendData] = useState<any>(null);
   const [recommendLoading, setRecommendLoading] = useState(false);
+  const [recommendError, setRecommendError] = useState("");
 
   // Agronomy State
   const [selectedCrop, setSelectedCrop] = useState("Nigella sativa L.");
   const [cropLat, setCropLat] = useState("36.75");
   const [cropLon, setCropLon] = useState("3.06");
+  const [soilPh, setSoilPh] = useState("7.2");
   const [agronomyResult, setAgronomyResult] = useState<any>(null);
+  const [irrigationResult, setIrrigationResult] = useState<any>(null);
+  const [calendarResult, setCalendarResult] = useState<any>(null);
   const [agronomyLoading, setAgronomyLoading] = useState(false);
+  const [agronomyError, setAgronomyError] = useState("");
 
   // Diagnosis State
+  const [symptomsCatalog, setSymptomsCatalog] = useState<SymptomOption[]>([]);
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [diagnosisResult, setDiagnosisResult] = useState<any>(null);
   const [diagnoseLoading, setDiagnoseLoading] = useState(false);
+  const [diagnoseError, setDiagnoseError] = useState("");
+
+  const pickLabel = (o: { label_fr: string; label_en: string; label_ar: string }) =>
+    language === "ar" ? o.label_ar : language === "en" ? o.label_en : o.label_fr;
+
+  // Load the server's catalogues and capabilities once.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async (url: string, onOk: (d: any) => void) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) onOk(data);
+      } catch {
+        /* offline: the tab renders its own unavailable state */
+      }
+    };
+    load("/v1/recommend/needs", (d) => setNeedsCatalog(d.needs ?? []));
+    load("/v1/diagnose/symptoms", (d) => setSymptomsCatalog(d.symptoms ?? []));
+    load("/v1/capabilities", (d) => setCapabilities(d));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const startCamera = async () => {
     try {
@@ -324,23 +389,29 @@ export default function Home() {
   const handleFetchRecommendations = async () => {
     if (selectedNeeds.length === 0) return;
     setRecommendLoading(true);
+    setRecommendError("");
+    setRecommendData(null);
     try {
       const res = await fetch("/v1/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           needs: selectedNeeds,
-          exclude_pregnancy: excludePregnancy,
-          pediatric_safe: pediatricSafe,
+          // The API takes a profile object. This previously sent
+          // `exclude_pregnancy`/`pediatric_safe`, which it ignored entirely --
+          // meaning the safety toggles silently did nothing.
+          profile: {
+            pregnant: excludePregnancy,
+            child: pediatricSafe,
+            allergy_families: asteraceaeAllergy ? ["Asteraceae"] : [],
+          },
           limit: 6,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setRecommendedPlants(data.recommendations || []);
-      }
-    } catch (e) {
-      console.error(e);
+      if (!res.ok) throw new Error(await describeError(res));
+      setRecommendData(await res.json());
+    } catch (e: any) {
+      setRecommendError(e.message || "Echec de la recommandation.");
     } finally {
       setRecommendLoading(false);
     }
@@ -348,23 +419,51 @@ export default function Home() {
 
   // Agronomy Handler
   const handleCalculateSuitability = async () => {
+    const lat = parseFloat(cropLat);
+    const lon = parseFloat(cropLon);
+    if (Number.isNaN(lat) || Number.isNaN(lon)) {
+      setAgronomyError("Latitude et longitude doivent etre numeriques.");
+      return;
+    }
+
     setAgronomyLoading(true);
+    setAgronomyError("");
+    setAgronomyResult(null);
+    setIrrigationResult(null);
+    setCalendarResult(null);
+
+    // The API names these scientific_name/lat/lon. Sending
+    // plant_name/latitude/longitude produced a 422 on every click, and the
+    // old `if (res.ok)` with no else branch swallowed it -- the button looked
+    // like it worked and simply rendered nothing.
+    const query = new URLSearchParams({
+      scientific_name: selectedCrop,
+      lat: String(lat),
+      lon: String(lon),
+    });
+
     try {
-      const res = await fetch("/v1/cultivation/suitability", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          plant_name: selectedCrop,
-          latitude: parseFloat(cropLat),
-          longitude: parseFloat(cropLon),
+      const [suitRes, irrRes, calRes] = await Promise.all([
+        fetch("/v1/cultivation/suitability", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scientific_name: selectedCrop,
+            lat,
+            lon,
+            soil_ph: parseFloat(soilPh) || 7.2,
+          }),
         }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setAgronomyResult(data);
-      }
-    } catch (e) {
-      console.error(e);
+        fetch(`/v1/cultivation/irrigation?${query}`),
+        fetch(`/v1/cultivation/calendar?${query}`),
+      ]);
+
+      if (!suitRes.ok) throw new Error(await describeError(suitRes));
+      setAgronomyResult(await suitRes.json());
+      if (irrRes.ok) setIrrigationResult(await irrRes.json());
+      if (calRes.ok) setCalendarResult(await calRes.json());
+    } catch (e: any) {
+      setAgronomyError(e.message || "Echec du calcul agronomique.");
     } finally {
       setAgronomyLoading(false);
     }
@@ -380,21 +479,22 @@ export default function Home() {
   const handleRunDiagnosis = async () => {
     if (selectedSymptoms.length === 0) return;
     setDiagnoseLoading(true);
+    setDiagnoseError("");
+    setDiagnosisResult(null);
     try {
       const res = await fetch("/v1/diagnose", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           symptoms: selectedSymptoms,
-          plant_type: "medicinal",
+          plant_name: selectedCrop || undefined,
+          language: language,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setDiagnosisResult(data);
-      }
-    } catch (e) {
-      console.error(e);
+      if (!res.ok) throw new Error(await describeError(res));
+      setDiagnosisResult(await res.json());
+    } catch (e: any) {
+      setDiagnoseError(e.message || "Echec du diagnostic.");
     } finally {
       setDiagnoseLoading(false);
     }
@@ -710,13 +810,12 @@ export default function Home() {
 
             {/* Need Selection Grid */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "12px", marginBottom: "28px" }}>
-              {AVAILABLE_NEEDS.map((n) => {
-                const active = selectedNeeds.includes(n.id);
-                const needLabel = (t.dashboard.needs as Record<string, string>)?.[n.id] || n.label;
+              {needsCatalog.map((n) => {
+                const active = selectedNeeds.includes(n.key);
                 return (
                   <button
-                    key={n.id}
-                    onClick={() => handleToggleNeed(n.id)}
+                    key={n.key}
+                    onClick={() => handleToggleNeed(n.key)}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -732,11 +831,16 @@ export default function Home() {
                       transition: "all 0.2s ease",
                     }}
                   >
-                    <span style={{ fontSize: "1.4rem" }}>{n.icon}</span>
-                    <span>{needLabel}</span>
+                    <span style={{ fontSize: "1.4rem" }}>{CATEGORY_ICONS[n.category] ?? "\ud83c\udf3f"}</span>
+                    <span>{pickLabel(n)}</span>
                   </button>
                 );
               })}
+              {needsCatalog.length === 0 && (
+                <p style={{ color: "var(--text-secondary)", gridColumn: "1 / -1" }}>
+                  Catalogue des besoins indisponible (API injoignable).
+                </p>
+              )}
             </div>
 
             {/* Safety Toggles */}
@@ -760,6 +864,18 @@ export default function Home() {
                 />
                 <span style={{ fontWeight: 600, color: "#0f172a" }}>{t.dashboard.pediatricSafe}</span>
               </label>
+
+              <label style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "0.95rem" }}>
+                <input
+                  type="checkbox"
+                  checked={asteraceaeAllergy}
+                  onChange={(e) => setAsteraceaeAllergy(e.target.checked)}
+                  style={{ width: "18px", height: "18px", accentColor: "#10b981" }}
+                />
+                <span style={{ fontWeight: 600, color: "#0f172a" }}>
+                  {language === "ar" ? "حساسية من الفصيلة النجمية" : language === "en" ? "Asteraceae allergy" : "Allergie aux Astéracées"}
+                </span>
+              </label>
             </div>
 
             <button
@@ -771,37 +887,83 @@ export default function Home() {
               {recommendLoading ? <div className="loader" /> : t.dashboard.generateRecs}
             </button>
 
-            {/* Recommendations Grid */}
-            {recommendedPlants.length > 0 && (
+            {recommendError && (
+              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#b91c1c", padding: "14px 18px", borderRadius: "12px" }}>
+                {recommendError}
+              </div>
+            )}
+
+            {/* Results. Every value below comes from the API: there are no
+                placeholder scores or grades to fall back on. */}
+            {recommendData && (
               <div style={{ marginTop: "36px" }}>
-                <h3 style={{ fontSize: "1.3rem", marginBottom: "16px", color: "#0f172a" }}>
-                  {t.dashboard.recommendedPlants} ({recommendedPlants.length})
-                </h3>
+                <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "baseline", marginBottom: "16px" }}>
+                  <h3 style={{ fontSize: "1.3rem", color: "#0f172a" }}>
+                    {t.dashboard.recommendedPlants} ({recommendData.results.length})
+                  </h3>
+                  <span style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
+                    {recommendData.total_matches} correspondance(s) ·{" "}
+                    {recommendData.excluded_for_safety} exclue(s) pour raison de sécurité
+                  </span>
+                </div>
+
+                {recommendData.results.length === 0 && (
+                  <p style={{ color: "var(--text-secondary)" }}>
+                    {recommendData.message ||
+                      "Aucune plante du catalogue ne correspond à cette sélection."}
+                  </p>
+                )}
+
                 <div className="results-grid">
-                  {recommendedPlants.map((rec, i) => (
-                    <div key={i} className="result-card" style={{ borderLeft: "4px solid #10b981" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px" }}>
-                        <h4 style={{ fontSize: "1.2rem", color: "#0f172a" }}>{rec.scientific_name}</h4>
-                        <span style={{ background: "#10b981", color: "white", padding: "2px 8px", borderRadius: "10px", fontSize: "0.75rem", fontWeight: "bold" }}>
-                          Grade {rec.evidence_grade || "B"}
+                  {recommendData.results.map((rec: any) => (
+                    <div key={rec.plant_id} className="result-card" style={{ borderLeft: "4px solid #10b981" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px", gap: "10px" }}>
+                        <h4 style={{ fontSize: "1.15rem", color: "#0f172a" }}>{rec.accepted_name}</h4>
+                        <span style={{ background: "#0f766e", color: "white", padding: "2px 8px", borderRadius: "10px", fontSize: "0.75rem", fontWeight: "bold", whiteSpace: "nowrap" }}>
+                          {Math.round(rec.score * 100)}%
                         </span>
                       </div>
-                      <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "8px" }}>
-                        {rec.vernacular_name}
+
+                      <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "10px" }}>
+                        {[rec.names?.fr, rec.names?.ar].filter(Boolean).join(" · ")}
+                        {rec.family ? ` — ${rec.family}` : ""}
                       </p>
-                      <p style={{ fontSize: "0.9rem", lineHeight: "1.5", color: "#334155", marginBottom: "12px" }}>
-                        {rec.rationale}
+
+                      <p style={{ fontSize: "0.85rem", color: "#334155", marginBottom: "6px" }}>
+                        <strong>Activités correspondantes :</strong>{" "}
+                        {rec.matched_activities.join(", ")}
                       </p>
-                      {rec.warnings && rec.warnings.length > 0 && (
+
+                      {rec.part_used && (
+                        <p style={{ fontSize: "0.85rem", color: "#334155", marginBottom: "6px" }}>
+                          <strong>Partie utilisée :</strong> {rec.part_used}
+                        </p>
+                      )}
+
+                      {rec.source_study && (
+                        <p style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginBottom: "10px" }}>
+                          Source : étude de {rec.source_study}
+                        </p>
+                      )}
+
+                      {rec.safety_banners?.length > 0 && (
                         <div style={{ background: "rgba(245, 158, 11, 0.1)", padding: "8px 12px", borderRadius: "8px", border: "1px solid rgba(245, 158, 11, 0.3)" }}>
-                          {rec.warnings.map((w: string, idx: number) => (
-                            <p key={idx} style={{ color: "#b45309", fontSize: "0.8rem", fontWeight: 500 }}>⚠️ {w}</p>
+                          {rec.safety_banners.map((b: any, idx: number) => (
+                            <p key={idx} style={{ color: "#b45309", fontSize: "0.8rem", fontWeight: 500 }}>
+                              ⚠️ {b.note}
+                            </p>
                           ))}
                         </div>
                       )}
                     </div>
                   ))}
                 </div>
+
+                {recommendData.disclaimer && (
+                  <p style={{ marginTop: "24px", fontSize: "0.82rem", color: "var(--text-secondary)", borderTop: "1px solid var(--border)", paddingTop: "14px", lineHeight: 1.6 }}>
+                    {recommendData.disclaimer}
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -883,6 +1045,19 @@ export default function Home() {
                   style={{ width: "100%" }}
                 />
               </div>
+              <div style={{ flex: 1 }}>
+                <label style={{ display: "block", fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "4px" }}>pH du sol</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="3.5"
+                  max="11"
+                  className="input-field"
+                  value={soilPh}
+                  onChange={(e) => setSoilPh(e.target.value)}
+                  style={{ width: "100%" }}
+                />
+              </div>
             </div>
 
             <button
@@ -894,37 +1069,124 @@ export default function Home() {
               {agronomyLoading ? <div className="loader" /> : t.dashboard.calcSuitability}
             </button>
 
-            {/* Agronomy Results */}
+            {agronomyError && (
+              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#b91c1c", padding: "14px 18px", borderRadius: "12px" }}>
+                {agronomyError}
+              </div>
+            )}
+
+            {/* Every figure below is computed by the FAO-56 / Open-Meteo engine.
+                The previous version fell back to literals (85%, 80%) when a
+                field was missing, which displayed invented agronomy. */}
             {agronomyResult && (
               <div style={{ marginTop: "32px", background: "white", padding: "28px", borderRadius: "16px", border: "1px solid var(--border)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", gap: "16px", flexWrap: "wrap" }}>
                   <div>
                     <h3 style={{ fontSize: "1.4rem", color: "#0f172a" }}>{t.dashboard.overallSuitability}</h3>
-                    <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>Terroir: {agronomyResult.location?.name || "Algérie"}</p>
+                    <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
+                      {selectedCrop} · {cropLat}, {cropLon} ·{" "}
+                      {agronomyResult.weather_snapshot?.source === "open-meteo"
+                        ? "prévisions Open-Meteo"
+                        : "normales climatiques (hors ligne)"}
+                    </p>
                   </div>
-                  <div style={{ fontSize: "2.2rem", fontWeight: 800, color: agronomyResult.suitability_score > 70 ? "#10b981" : "#f59e0b" }}>
-                    {Math.round(agronomyResult.suitability_score)}%
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "24px" }}>
-                  <div style={{ background: "rgba(2, 132, 199, 0.05)", padding: "16px", borderRadius: "12px", border: "1px solid rgba(2, 132, 199, 0.15)" }}>
-                    <p style={{ color: "#0284c7", fontWeight: 600, fontSize: "0.9rem", marginBottom: "6px" }}>🌡️ {t.dashboard.temperature}</p>
-                    <p style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a" }}>{agronomyResult.temperature_suitability || 85}%</p>
-                  </div>
-                  <div style={{ background: "rgba(16, 185, 129, 0.05)", padding: "16px", borderRadius: "12px", border: "1px solid rgba(16, 185, 129, 0.15)" }}>
-                    <p style={{ color: "#059669", fontWeight: 600, fontSize: "0.9rem", marginBottom: "6px" }}>💧 {t.dashboard.rainfall}</p>
-                    <p style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a" }}>{agronomyResult.rainfall_suitability || 80}%</p>
-                  </div>
-                  <div style={{ background: "rgba(245, 158, 11, 0.05)", padding: "16px", borderRadius: "12px", border: "1px solid rgba(245, 158, 11, 0.15)" }}>
-                    <p style={{ color: "#d97706", fontWeight: 600, fontSize: "0.9rem", marginBottom: "6px" }}>📅 {t.dashboard.cycle}</p>
-                    <p style={{ fontSize: "1rem", fontWeight: 600, color: "#0f172a" }}>{t.dashboard.cycleVal}</p>
+                  <div style={{ fontSize: "2.2rem", fontWeight: 800, color: agronomyResult.badge_color }}>
+                    {agronomyResult.suitability_percent}%
+                    <span style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "var(--text-secondary)" }}>
+                      {agronomyResult.category_label}
+                    </span>
                   </div>
                 </div>
 
-                <p style={{ color: "#334155", lineHeight: "1.6", fontSize: "0.95rem" }}>
-                  {agronomyResult.summary || "Espèce adaptée aux climats méditerranéen et semi-aride. Tolérance modérée à la sécheresse estivale avec apport d'irrigation d'appoint."}
-                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "16px", marginBottom: "24px" }}>
+                  {Object.entries(agronomyResult.factors ?? {}).map(([key, f]: [string, any]) => (
+                    <div key={key} style={{ background: "rgba(2, 132, 199, 0.05)", padding: "16px", borderRadius: "12px", border: "1px solid rgba(2, 132, 199, 0.15)" }}>
+                      <p style={{ color: "#0284c7", fontWeight: 600, fontSize: "0.85rem", marginBottom: "6px" }}>{key}</p>
+                      <p style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a" }}>
+                        {Math.round(f.score * 100)}%
+                      </p>
+                      <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                        {f.current_val} {f.unit} · optimum {f.optimal}
+                      </p>
+                      {f.risk && (
+                        <p style={{ fontSize: "0.8rem", color: "#b45309", marginTop: "4px" }}>⚠️ {f.risk}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {agronomyResult.limiting_factor && (
+                  <div style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", padding: "14px 18px", borderRadius: "12px", marginBottom: "20px" }}>
+                    <p style={{ fontWeight: 700, color: "#92400e", marginBottom: "4px" }}>
+                      Facteur limitant : {agronomyResult.limiting_factor.name}
+                    </p>
+                    <p style={{ fontSize: "0.9rem", color: "#334155" }}>
+                      {agronomyResult.limiting_factor.detail}
+                    </p>
+                    <p style={{ fontSize: "0.9rem", color: "#334155", marginTop: "6px" }}>
+                      {agronomyResult.limiting_factor.mitigation_tip}
+                    </p>
+                  </div>
+                )}
+
+                {irrigationResult && (
+                  <div style={{ marginBottom: "20px" }}>
+                    <h4 style={{ fontSize: "1.1rem", color: "#0369a1", marginBottom: "10px" }}>
+                      💧 Besoin en eau sur 7 jours : {irrigationResult.weekly_total_litres_m2} L/m²
+                      <span style={{ fontWeight: 400, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+                        {" "}(Kc = {irrigationResult.crop_coefficient_kc})
+                      </span>
+                    </h4>
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      {irrigationResult.daily_plan?.map((d: any) => (
+                        <div key={d.date} style={{ flex: "1 1 110px", background: "#f8fafc", border: "1px solid var(--border)", borderRadius: "10px", padding: "10px", fontSize: "0.8rem" }}>
+                          <div style={{ fontWeight: 700, color: "#0f172a" }}>{d.date}</div>
+                          <div style={{ color: "#0369a1", fontWeight: 600 }}>{d.water_need_litres_per_m2} L/m²</div>
+                          <div style={{ color: "var(--text-secondary)" }}>
+                            ET₀ {d.et0_mm} · pluie {d.rain_mm} mm
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {calendarResult && (
+                  <div>
+                    <h4 style={{ fontSize: "1.1rem", color: "#059669", marginBottom: "10px" }}>
+                      📅 Calendrier cultural (GDD 7 j : {calendarResult.gdd_accumulated_7d})
+                    </h4>
+                    <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", marginBottom: "10px" }}>
+                      {calendarResult.calendar_grid?.map((m: any) => (
+                        <div
+                          key={m.month_num}
+                          title={m.can_sow ? "Semis" : m.can_harvest ? "Récolte" : "Repos"}
+                          style={{
+                            flex: "1 1 56px",
+                            textAlign: "center",
+                            padding: "8px 4px",
+                            borderRadius: "8px",
+                            fontSize: "0.75rem",
+                            fontWeight: m.is_current ? 800 : 500,
+                            outline: m.is_current ? "2px solid #0f172a" : "none",
+                            background: m.can_harvest ? "rgba(16,185,129,0.18)" : m.can_sow ? "rgba(2,132,199,0.15)" : "#f1f5f9",
+                            color: "#0f172a",
+                          }}
+                        >
+                          {m.month_name}
+                        </div>
+                      ))}
+                    </div>
+                    {calendarResult.alerts?.map((a: any, idx: number) => (
+                      <p key={idx} style={{ color: "#b91c1c", fontSize: "0.88rem", marginTop: "4px" }}>
+                        ⚠️ {a.message}
+                      </p>
+                    ))}
+                    <p style={{ color: "#334155", fontSize: "0.9rem", marginTop: "8px" }}>
+                      {calendarResult.harvest_advice}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -949,13 +1211,12 @@ export default function Home() {
             </h3>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "12px", marginBottom: "28px" }}>
-              {OBSERVABLE_SYMPTOMS.map((s) => {
-                const checked = selectedSymptoms.includes(s.id);
-                const symLabel = (t.dashboard.symptoms as Record<string, string>)?.[s.id] || s.label;
+              {symptomsCatalog.map((sym) => {
+                const checked = selectedSymptoms.includes(sym.id);
                 return (
                   <div
-                    key={s.id}
-                    onClick={() => handleToggleSymptom(s.id)}
+                    key={sym.id}
+                    onClick={() => handleToggleSymptom(sym.id)}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -974,10 +1235,17 @@ export default function Home() {
                       onChange={() => {}}
                       style={{ width: "18px", height: "18px", accentColor: "#ef4444" }}
                     />
-                    <span style={{ fontSize: "0.95rem", fontWeight: checked ? 600 : 500, color: "#0f172a" }}>{symLabel}</span>
+                    <span style={{ fontSize: "0.95rem", fontWeight: checked ? 600 : 500, color: "#0f172a" }}>
+                      {pickLabel(sym)}
+                    </span>
                   </div>
                 );
               })}
+              {symptomsCatalog.length === 0 && (
+                <p style={{ color: "var(--text-secondary)", gridColumn: "1 / -1" }}>
+                  Catalogue des symptômes indisponible (API injoignable).
+                </p>
+              )}
             </div>
 
             <button
@@ -989,29 +1257,64 @@ export default function Home() {
               {diagnoseLoading ? <div className="loader" /> : t.dashboard.runDiagnosis}
             </button>
 
-            {/* Diagnosis Result */}
-            {diagnosisResult && (
-              <div style={{ marginTop: "32px", background: "white", padding: "28px", borderRadius: "16px", border: "1px solid var(--border)" }}>
-                <div style={{ marginBottom: "20px" }}>
-                  <span style={{ background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", padding: "4px 10px", borderRadius: "8px", fontWeight: "bold", fontSize: "0.85rem" }}>
-                    {t.dashboard.identifiedPathology}
-                  </span>
-                  <h3 style={{ fontSize: "1.6rem", color: "#0f172a", marginTop: "8px" }}>
-                    {diagnosisResult.diagnosis?.name || "Maladie Cryptogamique / Oïdium"}
-                  </h3>
-                  <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
-                    {t.dashboard.confidence} {diagnosisResult.confidence || "92%"} • Type : {diagnosisResult.diagnosis?.type || "Champignon"}
-                  </p>
-                </div>
+            {diagnoseError && (
+              <div className="error-banner" role="alert" style={{ marginTop: "24px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)", color: "#b91c1c", padding: "14px 18px", borderRadius: "12px" }}>
+                {diagnoseError}
+              </div>
+            )}
 
-                <div style={{ marginBottom: "20px" }}>
-                  <h4 style={{ fontSize: "1.1rem", color: "#059669", marginBottom: "8px" }}>🌱 {t.dashboard.naturalTreatments} :</h4>
-                  <ul style={{ paddingLeft: "20px", lineHeight: "1.8", color: "#334155" }}>
-                    <li><strong>Pulvérisation de purin d'ortie ou prêle :</strong> Renforce les défenses naturelles de la plante.</li>
-                    <li><strong>Bicarbonate de soude (5g/L) + Savon noir (1 cuillère) :</strong> Modifie le pH de la feuille et inhibe les spores fongiques.</li>
-                    <li><strong>Aération du feuillage :</strong> Espacer les plants pour réduire l'humidité stagnante.</li>
-                  </ul>
-                </div>
+            {/* Treatments are read from the matched rule. They used to be
+                hardcoded in this JSX, so every diagnosis displayed the same
+                powdery-mildew remedies regardless of the symptoms chosen. */}
+            {diagnosisResult && (
+              <div style={{ marginTop: "32px" }}>
+                {diagnosisResult.results.length === 0 && (
+                  <div style={{ background: "white", padding: "24px", borderRadius: "16px", border: "1px solid var(--border)" }}>
+                    <p style={{ color: "#334155" }}>
+                      Aucune pathologie connue ne correspond à cette combinaison de symptômes.
+                    </p>
+                  </div>
+                )}
+
+                {diagnosisResult.results.map((d: any) => (
+                  <div key={d.disease_id} style={{ background: "white", padding: "28px", borderRadius: "16px", border: "1px solid var(--border)", marginBottom: "16px" }}>
+                    <div style={{ marginBottom: "16px" }}>
+                      <span style={{ background: "rgba(239, 68, 68, 0.1)", color: "#ef4444", padding: "4px 10px", borderRadius: "8px", fontWeight: "bold", fontSize: "0.85rem" }}>
+                        {d.category}
+                      </span>
+                      <h3 style={{ fontSize: "1.5rem", color: "#0f172a", marginTop: "8px" }}>
+                        {language === "ar" ? d.name_ar : language === "en" ? d.name_en : d.name_fr}
+                      </h3>
+                      <p style={{ color: "var(--text-secondary)", fontSize: "0.95rem" }}>
+                        {t.dashboard.confidence} {Math.round(d.confidence_score * 100)}% ·
+                        {" "}symptômes correspondants : {d.matched_symptoms.join(", ")}
+                      </p>
+                    </div>
+
+                    <p style={{ color: "#334155", marginBottom: "16px", lineHeight: 1.6 }}>{d.description}</p>
+
+                    <h4 style={{ fontSize: "1.05rem", color: "#059669", marginBottom: "8px" }}>
+                      🌱 {t.dashboard.naturalTreatments} :
+                    </h4>
+                    <ul style={{ paddingLeft: "20px", lineHeight: "1.8", color: "#334155" }}>
+                      {d.organic_treatment.map((tr: string, idx: number) => (
+                        <li key={idx}>{tr}</li>
+                      ))}
+                    </ul>
+
+                    {d.prevention && (
+                      <p style={{ marginTop: "12px", fontSize: "0.9rem", color: "#334155" }}>
+                        <strong>Prévention :</strong> {d.prevention}
+                      </p>
+                    )}
+                  </div>
+                ))}
+
+                {diagnosisResult.disclaimer && (
+                  <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                    {diagnosisResult.disclaimer}
+                  </p>
+                )}
               </div>
             )}
           </div>
