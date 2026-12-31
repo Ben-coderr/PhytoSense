@@ -7,9 +7,10 @@ import type { NextConfig } from "next";
 //  2. on Vercel, unset       -- the Python catch-all deployed alongside this
 //                               app from api/[...path].py. Same origin, so
 //                               there is nothing to configure and nothing to
-//                               drift. It goes via /api/* because that is the
-//                               only prefix Vercel routes to a function; the
-//                               function strips it back off.
+//                               drift. The path travels in `__p` because
+//                               Vercel routes only a single segment to a
+//                               function: /api/v1/health never arrives, so
+//                               the function reassembles it. See api/router.py.
 //  3. local dev, unset       -- the uvicorn you run with ./dev.sh.
 //
 // The old default was 127.0.0.1:8000 in every case, which on Vercel means
@@ -20,7 +21,7 @@ const onVercel = Boolean(process.env.VERCEL);
 const destination = apiBase
   ? `${apiBase}/v1/:path*`
   : onVercel
-    ? "/api/v1/:path*"
+    ? "/api/router?__p=/v1/:path*"
     : "http://127.0.0.1:8000/v1/:path*";
 
 const nextConfig: NextConfig = {
