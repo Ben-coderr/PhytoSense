@@ -92,7 +92,7 @@
   },
   "dashboard": {
     "title": "Catalogue",
-    "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
+    "subtitle": "Rechercher parmi 155 espèces médicinales algériennes, orienter selon un besoin, ou modéliser un site de plantation.",
     "tabCatalog": "Recherche et identification",
     "tabRecommend": "Orientation thérapeutique",
     "tabAgronomy": "Agronomie et climat",
@@ -209,7 +209,7 @@
       "done": "Terminé"
     },
     "home": {
-      "badge": "Catalogue de 155 taxons documentés",
+      "badge": "155 taxons documentés",
       "badgeOffline": "100% Hors Ligne SQLite",
       "heroTitle": "Décryptez la Chimie Naturelle",
       "heroSubtitle": "Intelligence Botanique IA • 155 Taxons Algériens",
@@ -259,7 +259,7 @@
       "activities": "Activités"
     },
     "scan": {
-      "badge": "Catalogue de 155 taxons documentés",
+      "badge": "Identification par Pl@ntNet",
       "title": "Reconnaissance Botanique",
       "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
       "targetOrgan": "Organe végétal ciblé :",
@@ -338,9 +338,9 @@
       "fromCache": "Estimé à partir de relevés enregistrés il y a {{days}} jour(s)."
     },
     "recommend": {
-      "badge": "Catalogue de 155 taxons documentés",
+      "badge": "Issu du catalogue",
       "title": "Conseils Thérapeutiques",
-      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
+      "subtitle": "Sélectionnez votre besoin pour découvrir des plantes aux actions pharmacologiques documentées.",
       "needQuestion": "Quel est votre besoin de santé ?",
       "safetyTitle": "Profil de Tolérance & Sécurité",
       "safetySubtitle": "Des filtres de sécurité déterministes excluent automatiquement les espèces contre-indiquées.",
@@ -351,7 +351,6 @@
       "excludedBanner": "{{count}} espèces exclues par précaution médicale",
       "offlineNotice": "Mode Déconnecté • Modèle de Sécurité Botanique Local Actif",
       "match": "{{percent}}% Correspondance",
-      "grade": "Grade {{grade}}",
       "viewMonograph": "Consulter la Monographie Clinique",
       "caution": "Prudence recommandée sur peau sensible",
       "needs": {
@@ -412,7 +411,7 @@
     },
     "journal": {
       "title": "Herbier de Terrain & Journal",
-      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
+      "subtitle": "Observations géolocalisées avec rappels d'entretien et d'arrosage.",
       "addObservation": "Nouveau Spécimen",
       "loading": "Chargement de l'herbier...",
       "emptyTitle": "Aucun Spécimen Enregistré",
@@ -445,7 +444,7 @@
     },
     "research": {
       "title": "Recherche Approfondie Autonome",
-      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
+      "subtitle": "Extraction phytochimique mondiale & métabolomique comparative",
       "analyzing": "L'IA synthétise les bases mondiales de données phytochimiques...",
       "analyzingSub": "Recoupement des métabolites secondaires avec la flore algérienne sélectionnée",
       "extractingProfile": "Extraction du profil phytochimique...",
