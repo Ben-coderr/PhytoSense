@@ -23,7 +23,7 @@ import { CatalogueCharts } from "../components/CatalogueCharts";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const APK_URL =
-  "https://github.com/Ben-coderr/PhytoSense/releases/download/v2.1.0/PhytoSense-v2.1.0.apk";
+  "https://github.com/Ben-coderr/PhytoSense/releases/download/v2.2.0/PhytoSense-2.2.0-arm64-v8a.apk";
 const REPO_URL = "https://github.com/Ben-coderr/PhytoSense";
 
 /**

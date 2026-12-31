@@ -49,7 +49,7 @@ export default function DemoPage() {
               <span>{copied ? t.demo.copied : t.demo.share}</span>
             </button>
             <a
-              href="https://github.com/Ben-coderr/PhytoSense/releases/download/v2.1.0/PhytoSense-v2.1.0.apk"
+              href="https://github.com/Ben-coderr/PhytoSense/releases/download/v2.2.0/PhytoSense-2.2.0-arm64-v8a.apk"
               className={styles.apkBtnCompact}
               download
             >
