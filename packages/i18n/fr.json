@@ -216,7 +216,7 @@
       "searchPlaceholder": "Rechercher par nom latin, français ou arabe...",
       "popular": "Populaire :",
       "taxa": "Taxons Curés",
-      "families": "Familles Botaniques",
+      "families": "Familles",
       "fuzzySearch": "Recherche FTS5 Rapide",
       "ecocrop": "Moteur ECOCROP",
       "modulesTitle": "Modules Clés",
@@ -246,7 +246,17 @@
       "gpsTagged": "GPS Géolocalisé",
       "offlineReady": "Prêt Hors Ligne",
       "photoDossier": "Dossier Photo",
-      "advisorBadge": "Avec précautions"
+      "advisorBadge": "Avec précautions",
+      "liveFigures": "Aujourd'hui, via Open-Meteo",
+      "needsConnection": "Nécessite une connexion",
+      "tempMax": "Max aujourd'hui",
+      "badgeVision": "Identification photo",
+      "badgeSearch": "Fonctionne hors ligne",
+      "badgeAgronomy": "Irrigation",
+      "statSearch": "Recherche instantanée",
+      "statAgronomy": "Modèle d'irrigation",
+      "compounds": "Composés",
+      "activities": "Activités"
     },
     "scan": {
       "badge": "Catalogue de 155 taxons documentés",

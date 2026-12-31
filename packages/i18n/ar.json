@@ -216,7 +216,7 @@
       "searchPlaceholder": "ابحث بالاسم اللاتيني أو الفرنسي أو العربي...",
       "popular": "شائع:",
       "taxa": "أصناف منتقاة",
-      "families": "فصائل نباتية",
+      "families": "فصائل",
       "fuzzySearch": "بحث فوري FTS5",
       "ecocrop": "محرك ECOCROP",
       "modulesTitle": "الوحدات الأساسية",
@@ -246,7 +246,17 @@
       "gpsTagged": "محدد جغرافياً GPS",
       "offlineReady": "يعمل دون إنترنت",
       "photoDossier": "ملف بالصور",
-      "advisorBadge": "مع تحذيرات"
+      "advisorBadge": "مع تحذيرات",
+      "liveFigures": "اليوم، من Open-Meteo",
+      "needsConnection": "يتطلب اتصالًا",
+      "tempMax": "الحد الأقصى اليوم",
+      "badgeVision": "تعرّف بالصورة",
+      "badgeSearch": "يعمل دون اتصال",
+      "badgeAgronomy": "الري",
+      "statSearch": "بحث فوري",
+      "statAgronomy": "نموذج الري",
+      "compounds": "مركّبات",
+      "activities": "أنشطة"
     },
     "scan": {
       "badge": "فهرس من 155 نوعًا موثَّقًا",

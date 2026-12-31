@@ -216,7 +216,7 @@
       "searchPlaceholder": "Search Latin, French, or Arabic name...",
       "popular": "Popular:",
       "taxa": "Curated Taxa",
-      "families": "Botanical Families",
+      "families": "Families",
       "fuzzySearch": "Instant FTS5 Search",
       "ecocrop": "ECOCROP Engine",
       "modulesTitle": "Essential Modules",
@@ -246,7 +246,17 @@
       "gpsTagged": "GPS Tagged",
       "offlineReady": "Offline Ready",
       "photoDossier": "Photo Dossier",
-      "advisorBadge": "With cautions"
+      "advisorBadge": "With cautions",
+      "liveFigures": "Today, from Open-Meteo",
+      "needsConnection": "Needs a connection",
+      "tempMax": "Max today",
+      "badgeVision": "Photo ID",
+      "badgeSearch": "Works offline",
+      "badgeAgronomy": "Irrigation",
+      "statSearch": "Instant search",
+      "statAgronomy": "Irrigation model",
+      "compounds": "Compounds",
+      "activities": "Activities"
     },
     "scan": {
       "badge": "Catalogue of 155 documented taxa",

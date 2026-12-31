@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -35,6 +35,7 @@ import {
 
 import { colors, shadows, radii } from '../../src/lib/theme/tokens';
 import plantsSeed from '../../src/lib/db/plants_seed.json';
+import { apiFetch } from '../../src/lib/api/client';
 
 const QUICK_FILTERS = [
   { label: 'Thyme (Zaatar)', query: 'Thymus' },
@@ -66,6 +67,15 @@ type Spotlight = {
   basis: string | null;
   compounds: string;
   activities: string;
+};
+
+const CATALOGUE_STATS = {
+  taxa: (plantsSeed as any[]).length,
+  families: new Set((plantsSeed as any[]).map((p) => p.family).filter(Boolean)).size,
+  activities: new Set(
+    (plantsSeed as any[]).flatMap((p) => (p.activities || []).map((a: any) => a.code))
+  ).size,
+  compounds: new Set((plantsSeed as any[]).flatMap((p) => p.compounds || [])).size,
 };
 
 function buildSpotlight(lang: string): Spotlight[] {
@@ -102,52 +112,24 @@ function buildSpotlight(lang: string): Spotlight[] {
     });
 }
 
+/**
+ * Regions carry their coordinates; the figures come from the agronomy engine.
+ *
+ * They used to be written in: Algiers was fixed at "3.2 mm/d" ET0, "8.8 L/m2"
+ * and "7.4 pH" whatever the date. The card presented them as readings. The
+ * real value for Algiers on the day this was written is 1.6 mm/d -- the
+ * constants were not merely unsourced, they were seasonally wrong, because
+ * ET0 in a Mediterranean winter is about half its summer figure.
+ *
+ * Soil pH is gone rather than computed: nothing in this system measures it,
+ * and no amount of weather data substitutes for a soil test.
+ */
 const REGIONS_DATA = [
-  {
-    name: 'Algiers',
-    title: 'Algiers (Coastal Tell)',
-    et0: '3.2 mm/d',
-    irrigation: '8.8 L/m²',
-    soilPh: '7.4 pH',
-    seasonStatus: 'Autumn Sowing Active',
-    climate: 'Sub-humid Mediterranean',
-  },
-  {
-    name: 'Oran',
-    title: 'Oran (Western Coast)',
-    et0: '3.6 mm/d',
-    irrigation: '10.2 L/m²',
-    soilPh: '7.6 pH',
-    seasonStatus: 'Optimal Foraging',
-    climate: 'Semi-arid Coastal',
-  },
-  {
-    name: 'Constantine',
-    title: 'Constantine (High Plain)',
-    et0: '3.1 mm/d',
-    irrigation: '8.5 L/m²',
-    soilPh: '7.2 pH',
-    seasonStatus: 'Pre-Frost Prep',
-    climate: 'Continental Mediterranean',
-  },
-  {
-    name: 'Batna',
-    title: 'Batna (Aurès)',
-    et0: '3.4 mm/d',
-    irrigation: '9.4 L/m²',
-    soilPh: '7.5 pH',
-    seasonStatus: 'Root Establishment',
-    climate: 'Semi-arid Highland',
-  },
-  {
-    name: 'Biskra',
-    title: 'Biskra (Saharan Gateway)',
-    et0: '5.1 mm/d',
-    irrigation: '14.2 L/m²',
-    soilPh: '7.8 pH',
-    seasonStatus: 'Oasis Microclimate',
-    climate: 'Arid Oasis Ecosystem',
-  },
+  { name: 'Algiers', title: 'Algiers (Coastal Tell)', lat: 36.75, lon: 3.06, climate: 'Sub-humid Mediterranean' },
+  { name: 'Oran', title: 'Oran (Western Coast)', lat: 35.70, lon: -0.63, climate: 'Semi-arid Coastal' },
+  { name: 'Constantine', title: 'Constantine (High Plain)', lat: 36.37, lon: 6.61, climate: 'Continental Mediterranean' },
+  { name: 'Batna', title: 'Batna (Aurès)', lat: 35.56, lon: 6.17, climate: 'Semi-arid Highland' },
+  { name: 'Biskra', title: 'Biskra (Saharan Gateway)', lat: 34.85, lon: 5.73, climate: 'Arid Oasis Ecosystem' },
 ];
 
 export default function HomeScreen() {
@@ -156,9 +138,36 @@ export default function HomeScreen() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegionIdx, setSelectedRegionIdx] = useState(0);
+  const [regionAgro, setRegionAgro] = useState<any>(null);
+  const [regionState, setRegionState] = useState<'loading' | 'ready' | 'offline'>('loading');
   const [selectedSpotlightIdx, setSelectedSpotlightIdx] = useState(0);
 
   const activeRegion = REGIONS_DATA[selectedRegionIdx];
+
+  // Fetch the selected region's current figures. There is no offline
+  // equivalent -- ET0 needs today's weather -- so when the call fails the
+  // card says so instead of falling back to numbers nobody measured.
+  useEffect(() => {
+    let cancelled = false;
+    setRegionState('loading');
+    setRegionAgro(null);
+    apiFetch(
+      `/v1/cultivation/irrigation?lat=${activeRegion.lat}&lon=${activeRegion.lon}` +
+        `&scientific_name=${encodeURIComponent('Thymus')}`,
+      { timeoutMs: 15000 }
+    )
+      .then((res: any) => {
+        if (cancelled) return;
+        setRegionAgro(res);
+        setRegionState('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setRegionState('offline');
+      });
+    return () => { cancelled = true; };
+  }, [selectedRegionIdx]);
+
+  const today = regionAgro?.daily_plan?.[0];
   const spotlightTaxa = React.useMemo(() => buildSpotlight(i18n.language || 'fr'), [i18n.language]);
   const activeSpotlight = spotlightTaxa[selectedSpotlightIdx] ?? spotlightTaxa[0];
 
@@ -279,7 +288,7 @@ export default function HomeScreen() {
           <View style={[styles.statIconBox, { backgroundColor: colors.primaryTint }]}>
             <Leaf size={15} color="#059669" />
           </View>
-          <Text style={[styles.statValue, { color: colors.primary }]}>155</Text>
+          <Text style={[styles.statValue, { color: colors.primary }]}>{CATALOGUE_STATS.taxa}</Text>
           <Text style={styles.statLabel}>{t('mobile.home.taxa', { defaultValue: 'Curated Taxa' })}</Text>
         </View>
 
@@ -287,7 +296,7 @@ export default function HomeScreen() {
           <View style={[styles.statIconBox, { backgroundColor: colors.accentBlueTint }]}>
             <Layers size={15} color="#2563EB" />
           </View>
-          <Text style={[styles.statValue, { color: colors.accentBlue }]}>69</Text>
+          <Text style={[styles.statValue, { color: colors.accentBlue }]}>{CATALOGUE_STATS.families}</Text>
           <Text style={styles.statLabel}>{t('mobile.home.families', { defaultValue: 'Families' })}</Text>
         </View>
 
@@ -295,16 +304,16 @@ export default function HomeScreen() {
           <View style={[styles.statIconBox, { backgroundColor: colors.accentAmberTint }]}>
             <Zap size={15} color="#D97706" />
           </View>
-          <Text style={[styles.statValue, { color: colors.warning }]}>FTS5</Text>
-          <Text style={styles.statLabel}>{t('mobile.home.fuzzySearch', { defaultValue: 'Instant FTS5 Search' })}</Text>
+          <Text style={[styles.statValue, { color: colors.warning }]}>{CATALOGUE_STATS.compounds}</Text>
+          <Text style={styles.statLabel}>{t('mobile.home.compounds', { defaultValue: 'Compounds' })}</Text>
         </View>
 
         <View style={[styles.statCard, { borderColor: colors.accentPurpleTint }]}>
           <View style={[styles.statIconBox, { backgroundColor: colors.accentPurpleTint }]}>
             <Sprout size={15} color="#7C3AED" />
           </View>
-          <Text style={[styles.statValue, { color: colors.accentPurple }]}>FAO</Text>
-          <Text style={styles.statLabel}>{t('mobile.home.ecocrop', { defaultValue: 'ECOCROP Engine' })}</Text>
+          <Text style={[styles.statValue, { color: colors.accentPurple }]}>{CATALOGUE_STATS.activities}</Text>
+          <Text style={styles.statLabel}>{t('mobile.home.activities', { defaultValue: 'Activities' })}</Text>
         </View>
       </View>
 
@@ -333,7 +342,7 @@ export default function HomeScreen() {
               <Camera size={20} color="#059669" />
             </View>
             <View style={[styles.actionBadge, { backgroundColor: colors.primaryTint }]}>
-              <Text style={[styles.actionBadgeText, { color: colors.primary }]}>AI Vision</Text>
+              <Text style={[styles.actionBadgeText, { color: colors.primary }]}>{t('mobile.home.badgeVision', { defaultValue: 'Photo ID' })}</Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -366,7 +375,7 @@ export default function HomeScreen() {
               <Search size={20} color="#2563EB" />
             </View>
             <View style={[styles.actionBadge, { backgroundColor: colors.accentBlueTint }]}>
-              <Text style={[styles.actionBadgeText, { color: colors.accentBlue }]}>Offline FTS5</Text>
+              <Text style={[styles.actionBadgeText, { color: colors.accentBlue }]}>{t('mobile.home.badgeSearch', { defaultValue: 'Works offline' })}</Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -434,7 +443,7 @@ export default function HomeScreen() {
               <Sprout size={20} color="#7C3AED" />
             </View>
             <View style={[styles.actionBadge, { backgroundColor: colors.accentPurpleTint }]}>
-              <Text style={[styles.actionBadgeText, { color: colors.accentPurple }]}>ECOCROP</Text>
+              <Text style={[styles.actionBadgeText, { color: colors.accentPurple }]}>{t('mobile.home.badgeAgronomy', { defaultValue: 'Irrigation' })}</Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -464,7 +473,13 @@ export default function HomeScreen() {
             </Text>
           </View>
           <View style={styles.seasonBadge}>
-            <Text style={styles.seasonBadgeText}>{activeRegion.seasonStatus}</Text>
+            <Text style={styles.seasonBadgeText}>
+              {regionState === 'ready'
+                ? t('mobile.home.liveFigures', { defaultValue: 'Today, from Open-Meteo' })
+                : regionState === 'loading'
+                  ? t('common.loading', { defaultValue: 'Loading…' })
+                  : t('mobile.home.needsConnection', { defaultValue: 'Needs a connection' })}
+            </Text>
           </View>
         </View>
 
@@ -499,22 +514,28 @@ export default function HomeScreen() {
             <View style={[styles.metricIconCircle, { backgroundColor: colors.accentAmberTint }]}>
               <CloudSun size={15} color="#D97706" />
             </View>
-            <Text style={styles.regionalMetricVal}>{activeRegion.et0}</Text>
+            <Text style={styles.regionalMetricVal}>
+              {today ? `${today.et0_mm} mm` : regionState === 'loading' ? '—' : '—'}
+            </Text>
             <Text style={styles.regionalMetricLabel}>{t('mobile.home.et0Rate', { defaultValue: 'ET₀ Rate' })}</Text>
           </View>
           <View style={styles.regionalMetricBox}>
             <View style={[styles.metricIconCircle, { backgroundColor: colors.accentBlueTint }]}>
               <Droplets size={15} color="#0284C7" />
             </View>
-            <Text style={styles.regionalMetricVal}>{activeRegion.irrigation}</Text>
+            <Text style={styles.regionalMetricVal}>
+              {today ? `${today.water_need_litres_per_m2} L/m²` : '—'}
+            </Text>
             <Text style={styles.regionalMetricLabel}>{t('mobile.home.waterNeed', { defaultValue: 'Water Need' })}</Text>
           </View>
           <View style={styles.regionalMetricBox}>
             <View style={[styles.metricIconCircle, { backgroundColor: colors.primaryTint }]}>
               <ThermometerSun size={15} color="#059669" />
             </View>
-            <Text style={styles.regionalMetricVal}>{activeRegion.soilPh}</Text>
-            <Text style={styles.regionalMetricLabel}>{t('mobile.home.soilPh', { defaultValue: 'Soil pH' })}</Text>
+            <Text style={styles.regionalMetricVal}>
+              {today?.temp_max != null ? `${today.temp_max}°C` : '—'}
+            </Text>
+            <Text style={styles.regionalMetricLabel}>{t('mobile.home.tempMax', { defaultValue: 'Max today' })}</Text>
           </View>
         </View>
 
