@@ -1,0 +1,10 @@
+# Runtime dependencies for the Vercel Python function.
+# Mirrors services/api/requirements.txt; sqlalchemy and pytest are deliberately
+# absent -- they are not imported by the running app and only inflate the bundle.
+fastapi
+python-dotenv
+pyyaml
+google-genai
+python-multipart
+rapidfuzz
+httpx
