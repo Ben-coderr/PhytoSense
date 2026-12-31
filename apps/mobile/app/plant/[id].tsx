@@ -27,7 +27,7 @@ import {
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { getDatabase, addJournalEntry } from '../../src/lib/db/sqlite';
-import { apiFetch } from '../../src/lib/api/client';
+import { apiFetch, isNetworkError } from '../../src/lib/api/client';
 import { colors, shadows, radii } from '../../src/lib/theme/tokens';
 
 export default function PlantDetailScreen() {
@@ -51,6 +51,7 @@ export default function PlantDetailScreen() {
   // AI Prediction state
   const [predicting, setPredicting] = useState(false);
   const [prediction, setPrediction] = useState<any>(null);
+  const [predictError, setPredictError] = useState<string | null>(null);
 
   useEffect(() => {
     loadPlantData();
@@ -177,11 +178,29 @@ Does not substitute professional advice from a licensed medical specialist.
 
   const requestPrediction = async () => {
     setPredicting(true);
+    setPredictError(null);
     try {
       const data = await apiFetch(`/v1/plants/${id}/predict`);
       setPrediction(data);
-    } catch (e) {
-      console.warn('Prediction request fallback:', e);
+    } catch (e: any) {
+      // Previously this was a console.warn and nothing else: the button spun,
+      // stopped, and showed no reason. The three cases are distinguishable, so
+      // say which one happened.
+      if (e?.offline || isNetworkError(e)) {
+        setPredictError(
+          t('mobile.plant.predictOffline', {
+            defaultValue: 'Prediction needs a connection. The monograph below is stored on this device.',
+          })
+        );
+      } else if (e?.requiresApiKey) {
+        setPredictError(
+          t('mobile.plant.predictNoKey', {
+            defaultValue: 'Prediction needs an AI provider that is not configured on the server.',
+          })
+        );
+      } else {
+        setPredictError(e?.message || String(e));
+      }
     } finally {
       setPredicting(false);
     }
@@ -376,6 +395,12 @@ Does not substitute professional advice from a licensed medical specialist.
               </>
             )}
           </TouchableOpacity>
+        )}
+
+        {predictError && !prediction && (
+          <View style={styles.predictErrorBox}>
+            <Text style={styles.predictErrorText}>{predictError}</Text>
+          </View>
         )}
 
         {prediction && (
@@ -751,6 +776,19 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
+  },
+  predictErrorBox: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: radii.md,
+    backgroundColor: colors.accentAmberTint,
+    borderWidth: 1,
+    borderColor: colors.accentAmber,
+  },
+  predictErrorText: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
   },
   predictionResults: {
     marginTop: 10,

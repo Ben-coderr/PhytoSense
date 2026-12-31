@@ -21,7 +21,7 @@ import {
   Cpu,
   CheckCircle2,
 } from 'lucide-react-native';
-import { apiFetch } from '../../src/lib/api/client';
+import { apiFetch, isNetworkError } from '../../src/lib/api/client';
 import { getDatabase } from '../../src/lib/db/sqlite';
 import { colors, shadows, radii } from '../../src/lib/theme/tokens';
 
@@ -58,6 +58,10 @@ export default function DeepResearchScreen() {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<ResearchData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Research genuinely needs a model -- there is no offline answer to give.
+  // What there *is* offline is the catalogue record, so offer that instead of
+  // a dead end.
+  const [localId, setLocalId] = useState<number | null>(null);
 
   const scientificName = taxon ? decodeURIComponent(taxon) : 'Unknown Taxon';
 
@@ -76,8 +80,33 @@ export default function DeepResearchScreen() {
       });
       setData(res);
     } catch (err: any) {
-      console.warn('Deep research error:', err);
-      setError(err?.message || 'Error occurred during phytochemical deep research.');
+      if (err?.offline || isNetworkError(err)) {
+        setError(
+          t('mobile.research.offline', {
+            defaultValue:
+              'Deep research runs on the server and needs a connection. Nothing is generated on the device, so there is no offline answer to show.',
+          })
+        );
+      } else if (err?.requiresApiKey) {
+        setError(
+          t('mobile.research.noProvider', {
+            defaultValue: 'Deep research needs an AI provider, which is not configured on the server.',
+          })
+        );
+      } else {
+        setError(err?.message || 'Error occurred during phytochemical deep research.');
+      }
+      // Whatever went wrong, the stored record may still be available.
+      try {
+        const db = await getDatabase();
+        const row = await db.getFirstAsync<any>(
+          'SELECT id FROM plant WHERE accepted_name LIKE ? LIMIT 1',
+          [`%${scientificName}%`]
+        );
+        setLocalId(row?.id ?? null);
+      } catch {
+        setLocalId(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -159,6 +188,18 @@ export default function DeepResearchScreen() {
           <TouchableOpacity style={styles.retryBtn} onPress={executeResearch}>
             <Text style={styles.retryBtnText}>{t('mobile.research.retry', { defaultValue: 'Retry Analysis' })}</Text>
           </TouchableOpacity>
+          {localId !== null && (
+            <TouchableOpacity
+              style={styles.localBtn}
+              onPress={() => router.push(`/plant/${localId}` as any)}
+            >
+              <Text style={styles.localBtnText}>
+                {t('mobile.research.openStored', {
+                  defaultValue: 'Open the stored record for this species',
+                })}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -379,6 +420,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  localBtn: {
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  localBtnText: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '600',
   },
   errorBox: {
     backgroundColor: '#FFF1F2',

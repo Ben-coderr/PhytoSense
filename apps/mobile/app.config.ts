@@ -54,7 +54,9 @@ const config: ExpoConfig = {
     'expo-localization'
   ],
   extra: {
-    apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000',
+    // Baked into the build. An installed app has no Metro to ask and no
+    // localhost worth reaching, so this is where it actually goes.
+    apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://phyto-sense-rose.vercel.app',
   },
 };
 

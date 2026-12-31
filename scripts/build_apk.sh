@@ -46,6 +46,25 @@ if [ "${1:-}" = "--clean" ] || [ ! -d android ]; then
   pnpm exec expo prebuild --platform android --no-install
 fi
 
+# Where the built app will send its requests. v2.1.0 shipped pointing at
+# 10.0.2.2:8000 -- the Android emulator's loopback -- because nothing set this
+# and nothing printed it, so an app that could never reach its API looked fine
+# all the way to the release page. It is printed below for that reason.
+export EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-https://phyto-sense-rose.vercel.app}"
+
+case "$EXPO_PUBLIC_API_URL" in
+  https://*) ;;
+  http://10.0.2.2*|http://localhost*|http://127.0.0.1*)
+    echo "REFUSING TO BUILD: EXPO_PUBLIC_API_URL is $EXPO_PUBLIC_API_URL" >&2
+    echo "That address only exists on this machine. An installed app cannot reach it." >&2
+    exit 1 ;;
+  *)
+    echo "WARNING: EXPO_PUBLIC_API_URL is not https ($EXPO_PUBLIC_API_URL)." >&2
+    echo "Android 9+ blocks cleartext traffic, so requests will fail on a device." >&2 ;;
+esac
+
+echo "==> API the build will talk to: $EXPO_PUBLIC_API_URL"
+
 echo "==> Syncing the version from app.config.ts"
 # app.config.ts is the source of truth, but its values only reach build.gradle
 # when prebuild regenerates android/. Without this, bumping the version and
