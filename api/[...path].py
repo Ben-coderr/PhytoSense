@@ -28,13 +28,17 @@ if str(_API) not in sys.path:
 
 from app.main import app as _app  # noqa: E402
 
-# Vercel's routing is inconsistent about what path a rewritten request carries
-# by the time it reaches the function: reports exist both of the original path
-# surviving (/v1/health) and of the rewrite destination replacing it
-# (/api/index/v1/health). Guessing wrong means every route 404s in production
-# and nowhere else, so this normalises whichever arrives instead of betting on
-# one. It is a no-op when the path is already correct.
-_PREFIXES = ("/api/index.py", "/api/index")
+# This file is a catch-all ([...path].py), so Vercel routes every /api/* path
+# here rather than the single /api/index an index.py would answer. That was
+# the first attempt and it failed: the function deployed and served its root
+# fine, but /api/index/v1/health 404'd at Vercel's router, before the function
+# ever ran.
+#
+# The request therefore arrives with /api still on the front, and FastAPI's
+# routes are mounted at /v1. Strip the prefix so both agree. The index forms
+# are kept because reports differ on what a rewrite destination does to the
+# path, and a wrong guess 404s every route in production and nowhere else.
+_PREFIXES = ("/api/index.py", "/api/index", "/api")
 
 
 class _StripFunctionPrefix:

@@ -5,7 +5,7 @@
   "outputDirectory": "apps/web/.next",
   "installCommand": "pnpm install",
   "functions": {
-    "api/index.py": {
+    "api/[...path].py": {
       "maxDuration": 60,
       "includeFiles": "{services/api/**,data/curated/**}"
     }
