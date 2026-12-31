@@ -1,8 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { Stack } from 'expo-router';
-import { StatusBar, Platform } from 'react-native';
+import { StatusBar, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import {
+  Cairo_400Regular,
+  Cairo_500Medium,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
+} from '@expo-google-fonts/cairo';
+import {
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
+  IBMPlexSans_700Bold,
+} from '@expo-google-fonts/ibm-plex-sans';
+
+import { colors, fonts } from '../src/lib/theme/tokens';
 
 import '../src/lib/i18n';
 import { applyDirection } from '../src/lib/i18n/rtl';
@@ -31,17 +47,17 @@ function InnerLayout() {
     <Stack
       screenOptions={{
         headerStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: colors.surface,
         },
-        headerTintColor: '#059669',
+        headerTintColor: colors.primary,
         headerTitleStyle: {
-          fontWeight: '800',
-          fontSize: 20,
-          color: '#0F172A',
+          fontFamily: fonts.semibold,
+          fontSize: 17,
+          color: colors.textPrimary,
         },
-        headerShadowVisible: true,
+        headerShadowVisible: false,
         contentStyle: {
-          backgroundColor: '#F8FAFC',
+          backgroundColor: colors.background,
         },
       }}
     >
@@ -71,9 +87,32 @@ function InnerLayout() {
   );
 }
 
+SplashScreen.preventAutoHideAsync().catch(() => {
+  /* already hidden, or unavailable in this runtime */
+});
+
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Cairo_400Regular,
+    Cairo_500Medium,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
+    IBMPlexSans_400Regular,
+    IBMPlexSans_500Medium,
+    IBMPlexSans_600SemiBold,
+    IBMPlexSans_700Bold,
+  });
+
+  const onReady = useCallback(() => {
+    if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsLoaded, fontError]);
+
+  // A font that fails to load must not block the app: fontError lets it
+  // through on the system face rather than hanging on the splash screen.
+  if (!fontsLoaded && !fontError) return null;
+
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider onLayout={onReady}>
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
           <StatusBar barStyle="dark-content" />
