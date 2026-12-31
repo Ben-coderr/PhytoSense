@@ -28,3 +28,9 @@ __pycache__/
 .next/
 apps/web/.next/
 *.tsbuildinfo
+
+# Secrets. main.py calls load_dotenv(), so an uploaded .env would be read at
+# runtime -- putting the API keys inside the deployment bundle instead of
+# Vercel's encrypted environment. Keys belong in `vercel env`, nowhere else.
+.env
+.env.*
