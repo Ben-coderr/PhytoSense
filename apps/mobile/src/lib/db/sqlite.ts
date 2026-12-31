@@ -354,11 +354,17 @@ export async function searchPlantsOffline(query: string): Promise<PlantSearchRes
     const cleaned = trimmed.replace(/['"*]/g, '');
     const ftsQuery = `"${cleaned}"*`;
     const ftsRows = await db.getAllAsync<any>(
-      `SELECT p.id, p.accepted_name as scientific_name, p.family, 
+      // Rank by relevance, not rowid. Without an ORDER BY, FTS5 returns
+       // rows in storage order, so searching "Thymus" put Thymelaeaceae
+       // plants above the two actual Thymus species. The weights put the
+       // scientific name first and the family last: a plant whose name
+       // matches is a better answer than one that merely shares a family.
+       `SELECT p.id, p.accepted_name as scientific_name, p.family,
               fts.french_name, fts.arabic_name
        FROM plant_fts fts
        JOIN plant p ON p.id = fts.plant_id
        WHERE plant_fts MATCH ?
+       ORDER BY bm25(plant_fts, 0.0, 10.0, 6.0, 6.0, 1.0, 0.5)
        LIMIT 25`,
       [ftsQuery]
     );
@@ -388,9 +394,20 @@ export async function searchPlantsOffline(query: string): Promise<PlantSearchRes
        WHERE p.accepted_name LIKE ?
           OR p.family LIKE ?
           OR pn.name LIKE ?
-       ORDER BY p.accepted_name ASC
+       -- Same ordering intent as the FTS branch: a name that starts with the
+       -- query, then a name that contains it, then a vernacular, and only
+       -- then a family match. Alphabetical order ignored relevance entirely.
+       ORDER BY
+         CASE
+           WHEN p.accepted_name LIKE ? THEN 0
+           WHEN p.accepted_name LIKE ? THEN 1
+           WHEN pn.name LIKE ? THEN 2
+           ELSE 3
+         END,
+         length(p.accepted_name),
+         p.accepted_name ASC
        LIMIT 25`,
-      [pattern, pattern, pattern]
+      [pattern, pattern, pattern, `${trimmed}%`, pattern, pattern]
     );
 
     return likeRows.map((r: any) => ({
