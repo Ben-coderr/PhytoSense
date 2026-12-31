@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Globe, ChevronDown } from 'lucide-react-native';
 import { applyDirection, SupportedLanguage } from '../lib/i18n/rtl';
+import { saveLanguage } from '../lib/i18n';
 import { colors } from '../lib/theme/tokens';
 
 const LANG_CYCLE: SupportedLanguage[] = ['en', 'fr', 'ar'];
@@ -22,6 +23,9 @@ export function LanguageSwitcher() {
     const nextIndex = (currentIndex + 1) % LANG_CYCLE.length;
     const nextLang = LANG_CYCLE[nextIndex];
     await i18n.changeLanguage(nextLang);
+    // Save before applyDirection: switching to or from Arabic reloads the app
+    // to flip the layout, and anything after that call may never run.
+    await saveLanguage(nextLang);
     await applyDirection(nextLang);
   };
 

@@ -109,6 +109,24 @@ These are shown to users as the plant's common name. The cell holds a phrase fro
 - **#115** Rhamnus alaternus L — French name cell holds prose: `En anglais : Buckthorn. En Français : Nerprun`
 - **#139** Terminalia chebula — French name cell holds prose: `le myrobolan chébule et le bhishakpriya`
 
+## Family that contradicts the genus (1)
+
+Found while testing the mobile app, which shows the family on every result
+card. Not fixed here, because correcting it would mean asserting a botanical
+fact the source does not record.
+
+- **#31** Cistus salvifolius — family recorded as `Globulariaceae`. The genus
+  *Cistus* is the type genus of Cistaceae, so the two disagree. This is not a
+  row-shift: the neighbouring records (#29 Carum/Apiaceae, #30 Cedrus/Pinaceae,
+  #32 Citrus/Rutaceae) are all correct, and #60 *Globularia alypum* carries
+  Globulariaceae correctly. It reads like the family was copied from the
+  Globularia row. **If you confirm Cistaceae, it is a one-cell fix** in the
+  source spreadsheet; the pipeline will carry it through.
+
+  Checked against the 14 best-known genera in the catalogue, this and the
+  Nigella spelling below are the only two mismatches, so the problem looks
+  isolated rather than systematic.
+
 ## Family spellings that cannot be resolved automatically (3)
 
 Each spelling is used by exactly one record, so there is no majority to correct towards. Pick the correct one in the source data.

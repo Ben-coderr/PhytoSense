@@ -184,7 +184,7 @@ export default function ScanScreen() {
         </View>
         <Text style={styles.headerTitle}>{t('mobile.scan.title', { defaultValue: 'Botanical Recognition' })}</Text>
         <Text style={styles.headerSubtitle}>
-          {t('mobile.scan.subtitle', { defaultValue: 'Capture a focused photo of leaves, flowers, or fruit. The resilient vision router balances Pl@ntNet and Kindwise automatically.' })}
+          {t('mobile.scan.subtitle', { defaultValue: 'Capture a focused photo of leaves, flowers, or fruit. The name Pl@ntNet returns is matched against the catalogue.' })}
         </Text>
       </View>
 

@@ -13,6 +13,7 @@
     "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
     "@expo/metro-runtime": "~57.0.16",
     "@phytosense/i18n": "workspace:*",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@tanstack/react-query": "^5.62.8",
     "expo": "~57.0.26",
     "expo-blur": "~57.0.3",

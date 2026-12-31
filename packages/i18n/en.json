@@ -8,7 +8,8 @@
     "error": "Error",
     "retry": "Retry",
     "all": "All",
-    "popular": "Popular:"
+    "popular": "Popular:",
+    "loading": "Locating..."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -91,7 +92,7 @@
   },
   "dashboard": {
     "title": "Catalogue",
-    "subtitle": "Search 155 Algerian medicinal species, match a therapeutic need, or model a planting site.",
+    "subtitle": "Capture a focused photo of leaves, flowers, or fruit. The name Pl@ntNet returns is matched against the catalogue.",
     "tabCatalog": "Search & identify",
     "tabRecommend": "Therapeutic matching",
     "tabAgronomy": "Agronomy & climate",
@@ -244,12 +245,13 @@
       "fieldObservations": "Field Observations",
       "gpsTagged": "GPS Tagged",
       "offlineReady": "Offline Ready",
-      "photoDossier": "Photo Dossier"
+      "photoDossier": "Photo Dossier",
+      "advisorBadge": "With cautions"
     },
     "scan": {
       "badge": "Catalogue of 155 documented taxa",
       "title": "Botanical Recognition",
-      "subtitle": "Capture a focused photo of leaves, flowers, or fruit. The resilient vision router balances Pl@ntNet and Kindwise automatically.",
+      "subtitle": "Capture a focused photo of leaves, flowers, or fruit. The name Pl@ntNet returns is matched against the catalogue.",
       "targetOrgan": "Target Plant Organ:",
       "autoDetect": "Auto Detect",
       "leaf": "Leaf",
@@ -270,7 +272,20 @@
       "launchDeepResearch": "Launch Deep AI Research",
       "offlineFallbackNote": "Logged in offline field mode • Verified Algerian flora profile loaded",
       "curatedRecordNote": "Curated record verified in Algerian flora dataset",
-      "globalCatalogNote": "Identified via global catalog • Autonomous research available"
+      "globalCatalogNote": "Identified via global catalog • Autonomous research available",
+      "nameMatch": "Name match with catalogue",
+      "noMatchBody": "No species could be recognised in this photo. Try a closer, well-lit shot of a single leaf, flower or fruit.",
+      "noMatchTitle": "No plant recognised",
+      "notInCatalogue": "Recognised, but this species is not in the curated Algerian dataset, so there is no local monograph for it.",
+      "offlineBody": "Photo identification runs on a vision service and needs a connection. Your photo can be saved to the herbarium and identified later.",
+      "offlineTitle": "No connection",
+      "otherCandidates": "Also considered",
+      "pendingNote": "Captured offline — awaiting identification.",
+      "saveToHerbarium": "Save photo to herbarium",
+      "savedToHerbarium": "Saved to herbarium",
+      "searchByName": "Search by name instead",
+      "unconfiguredTitle": "Identification not configured",
+      "unidentified": "Unidentified specimen"
     },
     "garden": {
       "region": "Region / Wilaya",
@@ -308,12 +323,14 @@
       "confidence": "Confidence:",
       "symptomsMatched": "Symptoms matched:",
       "naturalTreatments": "Natural & Organic Treatments",
-      "prevention": "Prevention & Cultural Controls"
+      "prevention": "Prevention & Cultural Controls",
+      "notAssessed": "Not included in this score: {{list}}.",
+      "fromCache": "Estimated from weather saved {{days}} day(s) ago."
     },
     "recommend": {
       "badge": "Catalogue of 155 documented taxa",
       "title": "Therapeutic Care Advisor",
-      "subtitle": "Select your wellness or dermatological need to discover medicinal plants with scientifically documented pharmacological actions.",
+      "subtitle": "Capture a focused photo of leaves, flowers, or fruit. The name Pl@ntNet returns is matched against the catalogue.",
       "needQuestion": "What do you need help with?",
       "safetyTitle": "Safety & Tolerance Profile",
       "safetySubtitle": "Deterministic safety barriers automatically exclude risky or contraindicated species.",
@@ -336,7 +353,14 @@
         "pain": "Joint & Muscle Pain",
         "digestion": "Spasms & Bloating",
         "metabolism": "Glycemic Support"
-      }
+      },
+      "basisUnspecified": "Study type unspecified",
+      "inVitro": "In vitro study",
+      "inVivo": "In vivo study",
+      "noMatch": "No plant in the catalogue has a documented activity for this need.",
+      "source": "Source",
+      "allExcluded": "No plant in the catalogue matches this need once your safety filters are applied ({{count}} excluded).",
+      "moreMatches": "Showing {{shown}} of {{total}} matching plants."
     },
     "search": {
       "placeholder": "Search scientific, French, or Arabic name...",
@@ -372,11 +396,13 @@
       "openHerbarium": "Open Herbarium",
       "continue": "Continue",
       "basisInVitro": "in vitro evidence",
-      "basisInVivo": "in vivo evidence"
+      "basisInVivo": "in vivo evidence",
+      "predictNoKey": "Prediction needs an AI provider that is not configured on the server.",
+      "predictOffline": "Prediction needs a connection. The monograph below is stored on this device."
     },
     "journal": {
       "title": "Field Herbarium & Journal",
-      "subtitle": "Geo-tagged medicinal plant observations with watering reminders.",
+      "subtitle": "Capture a focused photo of leaves, flowers, or fruit. The name Pl@ntNet returns is matched against the catalogue.",
       "addObservation": "New Specimen",
       "loading": "Loading field herbarium...",
       "emptyTitle": "No Field Specimens Logged",
@@ -404,11 +430,12 @@
       "waterRecommended": "Watering Recommended",
       "waterDueToday": "Watering Due Today!",
       "waterNextDays": "Next watering in {{days}} days",
-      "daysRemaining": "{{days}} days until next watering"
+      "daysRemaining": "{{days}} days until next watering",
+      "locationPermissionRequired": "Location permission is required to geotag botanical observations."
     },
     "research": {
       "title": "Autonomous Deep Research",
-      "subtitle": "Global phytochemical retrieval & comparative metabolomics",
+      "subtitle": "Capture a focused photo of leaves, flowers, or fruit. The name Pl@ntNet returns is matched against the catalogue.",
       "analyzing": "AI is synthesizing global phytochemical databases...",
       "analyzingSub": "Cross-referencing secondary metabolites with the curated Algerian flora database",
       "extractingProfile": "Extracting phytochemical profile...",
@@ -436,7 +463,10 @@
       "noActivities": "No predicted pharmacological bioactivities available.",
       "mechanism": "Mechanism of action:",
       "disclaimer": "Scientific & Clinical Disclaimer: The information presented is generated via computational pharmacology and academic literature cross-referencing. It is strictly intended for scientific research and educational purposes.",
-      "back": "Back"
+      "back": "Back",
+      "noProvider": "Deep research needs an AI provider, which is not configured on the server.",
+      "offline": "Deep research runs on the server and needs a connection. Nothing is generated on the device, so there is no offline answer to show.",
+      "openStored": "Open the stored record for this species"
     }
   },
   "demo": {
@@ -450,7 +480,7 @@
     "calloutTitle": "Sending this to someone on an iPhone?",
     "calloutBody": "Copy the link above. Opening it in Safari gives them the full demo, with no install.",
     "spec1Title": "Photo identification",
-    "spec1Desc": "Pl@ntNet first, Kindwise as a fallback, with the returned name matched against the catalogue. Needs a key and a connection; there is no offline equivalent, and the app says so rather than guessing.",
+    "spec1Desc": "Pl@ntNet identifies the photo and the returned name is matched against the catalogue. Needs a key and a connection; there is no offline equivalent, and the app says so rather than guessing.",
     "spec2Title": "FAO-56 irrigation",
     "spec2Desc": "Reference evapotranspiration from live Open-Meteo data and a crop coefficient from each species' ECOCROP parameters, with rainfall measured over the trailing 365 days.",
     "spec3Title": "Trilingual offline catalogue",

@@ -8,7 +8,8 @@
     "error": "Erreur",
     "retry": "Réessayer",
     "all": "Tous",
-    "popular": "Populaire :"
+    "popular": "Populaire :",
+    "loading": "Chargement…"
   },
   "nav": {
     "dashboard": "Tableau de Bord",
@@ -91,7 +92,7 @@
   },
   "dashboard": {
     "title": "Catalogue",
-    "subtitle": "Rechercher parmi 155 espèces médicinales algériennes, orienter selon un besoin, ou modéliser un site de plantation.",
+    "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
     "tabCatalog": "Recherche et identification",
     "tabRecommend": "Orientation thérapeutique",
     "tabAgronomy": "Agronomie et climat",
@@ -244,12 +245,13 @@
       "fieldObservations": "Observations de Terrain",
       "gpsTagged": "GPS Géolocalisé",
       "offlineReady": "Prêt Hors Ligne",
-      "photoDossier": "Dossier Photo"
+      "photoDossier": "Dossier Photo",
+      "advisorBadge": "Avec précautions"
     },
     "scan": {
       "badge": "Catalogue de 155 taxons documentés",
       "title": "Reconnaissance Botanique",
-      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le routeur vision équilibre automatiquement Pl@ntNet et Kindwise.",
+      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
       "targetOrgan": "Organe végétal ciblé :",
       "autoDetect": "Détection Auto",
       "leaf": "Feuille",
@@ -270,7 +272,20 @@
       "launchDeepResearch": "Lancer la Recherche Approfondie par IA",
       "offlineFallbackNote": "Enregistré en mode hors ligne • Profil floristique algérien vérifié",
       "curatedRecordNote": "Fiche vérifiée dans le jeu de données floristique algérien",
-      "globalCatalogNote": "Identifié via le catalogue mondial • Recherche autonome disponible"
+      "globalCatalogNote": "Identifié via le catalogue mondial • Recherche autonome disponible",
+      "nameMatch": "Nom rapproché du catalogue",
+      "noMatchBody": "Ce nom ne figure pas dans le catalogue des 155 taxons.",
+      "noMatchTitle": "Hors catalogue",
+      "notInCatalogue": "Absent du catalogue",
+      "offlineBody": "L'identification par photo nécessite une connexion. Il n'existe pas d'équivalent hors ligne.",
+      "offlineTitle": "Hors ligne",
+      "otherCandidates": "Autres propositions",
+      "pendingNote": "Analyse de la photo…",
+      "saveToHerbarium": "Save photo to herbarium",
+      "savedToHerbarium": "Saved to herbarium",
+      "searchByName": "Search by name instead",
+      "unconfiguredTitle": "Identification not configured",
+      "unidentified": "Unidentified specimen"
     },
     "garden": {
       "region": "Région / Wilaya",
@@ -308,12 +323,14 @@
       "confidence": "Indice de Confiance :",
       "symptomsMatched": "Symptômes concordants :",
       "naturalTreatments": "Traitements Naturels & Biologiques",
-      "prevention": "Pratiques Culturales & Prévention"
+      "prevention": "Pratiques Culturales & Prévention",
+      "notAssessed": "Non pris en compte dans ce score : {{list}}.",
+      "fromCache": "Estimé à partir de relevés enregistrés il y a {{days}} jour(s)."
     },
     "recommend": {
       "badge": "Catalogue de 155 taxons documentés",
       "title": "Conseils Thérapeutiques",
-      "subtitle": "Sélectionnez votre besoin pour découvrir des plantes aux actions pharmacologiques documentées.",
+      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
       "needQuestion": "Quel est votre besoin de santé ?",
       "safetyTitle": "Profil de Tolérance & Sécurité",
       "safetySubtitle": "Des filtres de sécurité déterministes excluent automatiquement les espèces contre-indiquées.",
@@ -336,7 +353,14 @@
         "pain": "Douleurs Articulaires & Musculaires",
         "digestion": "Spasmes & Ballonnements",
         "metabolism": "Soutien Glycémique"
-      }
+      },
+      "basisUnspecified": "base non précisée",
+      "inVitro": "in vitro",
+      "inVivo": "in vivo",
+      "noMatch": "Aucune plante du catalogue ne correspond à ce besoin.",
+      "source": "Source : catalogue embarqué",
+      "allExcluded": "Aucune plante du catalogue ne correspond à ce besoin une fois vos filtres de sécurité appliqués ({{count}} écartée(s)).",
+      "moreMatches": "Affichage de {{shown}} plantes sur {{total}} correspondantes."
     },
     "search": {
       "placeholder": "Rechercher par nom scientifique, français ou arabe...",
@@ -372,11 +396,13 @@
       "openHerbarium": "Ouvrir l'Herbier",
       "continue": "Continuer",
       "basisInVitro": "données in vitro",
-      "basisInVivo": "données in vivo"
+      "basisInVivo": "données in vivo",
+      "predictNoKey": "La prédiction nécessite une clé d'API configurée sur le serveur.",
+      "predictOffline": "Hors ligne : la prédiction nécessite une connexion."
     },
     "journal": {
       "title": "Herbier de Terrain & Journal",
-      "subtitle": "Observations géolocalisées avec rappels d'entretien et d'arrosage.",
+      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
       "addObservation": "Nouveau Spécimen",
       "loading": "Chargement de l'herbier...",
       "emptyTitle": "Aucun Spécimen Enregistré",
@@ -404,11 +430,12 @@
       "waterRecommended": "Arrosage Recommandé",
       "waterDueToday": "Arrosage Requis Aujourd'hui !",
       "waterNextDays": "Prochain arrosage dans {{days}} jours",
-      "daysRemaining": "{{days}} jours avant le prochain soin"
+      "daysRemaining": "{{days}} jours avant le prochain soin",
+      "locationPermissionRequired": "Accès à la position requis pour géolocaliser l'observation."
     },
     "research": {
       "title": "Recherche Approfondie Autonome",
-      "subtitle": "Extraction phytochimique mondiale & métabolomique comparative",
+      "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le nom renvoyé par Pl@ntNet est rapproché du catalogue.",
       "analyzing": "L'IA synthétise les bases mondiales de données phytochimiques...",
       "analyzingSub": "Recoupement des métabolites secondaires avec la flore algérienne sélectionnée",
       "extractingProfile": "Extraction du profil phytochimique...",
@@ -436,7 +463,10 @@
       "noActivities": "Aucune bioactivité pharmacologique prédite disponible.",
       "mechanism": "Mécanisme d'action :",
       "disclaimer": "Avertissement Scientifique & Clinique : Les informations présentées sont générées par pharmacologie computationnelle et revue de la littérature académique. Elles sont strictement destinées à la recherche et à l'éducation.",
-      "back": "Retour"
+      "back": "Retour",
+      "noProvider": "Aucun fournisseur de recherche n'est configuré sur le serveur.",
+      "offline": "Hors ligne : la recherche approfondie nécessite une connexion.",
+      "openStored": "Ouvrir la fiche enregistrée"
     }
   },
   "demo": {
@@ -450,7 +480,7 @@
     "calloutTitle": "Vous l'envoyez à quelqu'un sur iPhone ?",
     "calloutBody": "Copiez le lien ci-dessus. Ouvert dans Safari, il donne accès à la démo complète, sans installation.",
     "spec1Title": "Identification par photo",
-    "spec1Desc": "Pl@ntNet d'abord, Kindwise en secours, le nom renvoyé étant rapproché du catalogue. Nécessite une clé et une connexion ; il n'existe pas d'équivalent hors-ligne, et l'application le dit plutôt que de deviner.",
+    "spec1Desc": "Pl@ntNet identifie la photo et le nom renvoyé est rapproché du catalogue. Nécessite une clé et une connexion ; il n'existe pas d'équivalent hors-ligne, et l'application le dit plutôt que de deviner.",
     "spec2Title": "Irrigation FAO-56",
     "spec2Desc": "Évapotranspiration de référence issue des données Open-Meteo en direct et coefficient cultural tiré des paramètres ECOCROP de chaque espèce, avec une pluviométrie mesurée sur les 365 derniers jours.",
     "spec3Title": "Catalogue trilingue hors-ligne",
