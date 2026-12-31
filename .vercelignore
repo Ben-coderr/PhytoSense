@@ -1,0 +1,30 @@
+# Vercel uploads the working directory, not just what git tracks, so the build
+# artefacts have to be excluded explicitly or the upload exceeds 100 MB.
+
+# The APK and the Android build tree: 137 MB and ~3 GB respectively, and
+# neither has anything to do with the web deployment.
+dist/
+apps/mobile/
+
+# Local Python environment.
+.venv/
+
+# The thesis documents and Drive copies. Private, and irrelevant to the build.
+_local-files/
+
+# Raw pipeline inputs. Only data/curated ships, and only because the Python
+# function needs plants_v2.sqlite -- see includeFiles in vercel.json.
+data/raw/
+data/interim/
+
+# Local tooling
+scripts/
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# Local build output. Vercel builds from source; uploading a stale .next is
+# both pointless and 409 MB.
+.next/
+apps/web/.next/
+*.tsbuildinfo
