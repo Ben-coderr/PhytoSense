@@ -482,7 +482,7 @@
     "back": "Back to the site",
     "share": "Copy demo link",
     "copied": "Link copied",
-    "apk": "Android APK (v2.0.0)",
+    "apk": "Android APK",
     "eyebrow": "Runs in the browser",
     "title": "The mobile app, running here",
     "desc": "The same build that ships as the Android APK, running in this page. It talks to the live API, so what you see is the real catalogue, not a mock-up.",

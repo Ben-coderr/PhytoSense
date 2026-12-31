@@ -19,6 +19,7 @@ import {
 import InteractiveAppSimulator from "../../components/InteractiveAppSimulator";
 import { useLanguage } from "../../i18n/LanguageContext";
 
+import { APK_URL, APK_VERSION } from "../../lib/release";
 import styles from "./demo.module.css";
 
 export default function DemoPage() {
@@ -49,12 +50,12 @@ export default function DemoPage() {
               <span>{copied ? t.demo.copied : t.demo.share}</span>
             </button>
             <a
-              href="https://github.com/Ben-coderr/PhytoSense/releases/download/v2.2.0/PhytoSense-2.2.0-arm64-v8a.apk"
+              href={APK_URL}
               className={styles.apkBtnCompact}
               download
             >
               <Download size={15} />
-              <span>{t.demo.apk}</span>
+              <span>{t.demo.apk} (v{APK_VERSION})</span>
             </a>
           </div>
         </div>

@@ -19,12 +19,11 @@ import { useLanguage } from "../i18n/LanguageContext";
 import InteractiveAppSimulator from "../components/InteractiveAppSimulator";
 import { Binomial } from "../components/Binomial";
 import { CatalogueCharts } from "../components/CatalogueCharts";
+import { APK_URL, REPO_URL } from "../lib/release";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-const APK_URL =
-  "https://github.com/Ben-coderr/PhytoSense/releases/download/v2.2.0/PhytoSense-2.2.0-arm64-v8a.apk";
-const REPO_URL = "https://github.com/Ben-coderr/PhytoSense";
+
 
 /**
  * The counts below are the catalogue's real figures. They are shown at rest so

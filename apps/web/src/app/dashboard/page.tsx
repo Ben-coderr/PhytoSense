@@ -1474,7 +1474,7 @@ export default function Home() {
             <div style={{ textAlign: "center", padding: "40px", background: "rgba(16, 185, 129, 0.03)", borderRadius: "24px" }}>
               <h3 style={{ marginBottom: "16px", color: "var(--ink)", fontSize: "1.8rem" }}>{t.dashboard.discoverHidden}</h3>
               <p style={{ color: "var(--text-secondary)", marginBottom: "32px", maxWidth: "600px", margin: "0 auto 32px", fontSize: "1.1rem" }}>
-                {t.dashboard.useAiDesc.replace("{name}", selectedPlant.scientific_name)}
+                {t.dashboard.useAiDesc.replace("{{name}}", selectedPlant.scientific_name)}
               </p>
 
               {!prediction && !predicting && (
