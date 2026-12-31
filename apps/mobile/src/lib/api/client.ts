@@ -90,7 +90,19 @@ export function isNetworkError(err: any): boolean {
     msg.includes('connection refused') ||
     msg.includes('unreachable') ||
     msg.includes('could not connect') ||
-    msg.includes('socket')
+    msg.includes('socket') ||
+    // Android's DNS failures, which is what being offline actually looks
+    // like on a phone. Without these the screen printed the raw Java
+    // exception -- "fetch failed: java.net.UnknownHostException: Unable to
+    // resolve host ..." -- at a reader who only needed to know they were
+    // offline.
+    msg.includes('unknownhostexception') ||
+    msg.includes('unable to resolve host') ||
+    msg.includes('no address associated') ||
+    msg.includes('fetch failed') ||
+    msg.includes('network is unreachable') ||
+    msg.includes('econnreset') ||
+    msg.includes('enotfound')
   );
 }
 

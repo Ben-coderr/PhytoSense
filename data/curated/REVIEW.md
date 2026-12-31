@@ -93,6 +93,24 @@ The study describes an effect the extractor does not recognise. Each of these pl
 - **#145** Tinguarra sicula — activity text present but no activity matched: `L’huile de T. sicula est inactive vis à vis des bactéries testées mais active à l’égard des champign…`
 - **#154** les grains de Pollen — activity text present but no activity matched: `une activité inhibitrice dose dépendante sur la forme oocystale d’Eimeria sp in vitro, Cet effet ant…`
 
+## Vernacular names that describe a different substance (1)
+
+Found while testing the mobile app, which shows the vernacular under the
+binomial on every recommendation card. This one matters more than a missing
+family: a reader looking for a remedy sees the common name first.
+
+- **#74** Linum usitatissimum L — French `La propolis,` and Arabic
+  `العكبر او غراء النحل`. Both name propolis, a bee product, not flax. The
+  record also has no family (listed below). The neighbouring rows are correct
+  (#72 Lepidium → cresson alénois, #75 Lycium → lycium, #76 Malus → Pomme),
+  so the vernacular column has not shifted wholesale.
+
+  The likely cause is that the source mixes bee products in with the plants —
+  **#154** is `les grains de Pollen` — and this row took its common name from
+  a propolis entry. **Decide whether #74 is flax or propolis**: if flax, the
+  two vernacular cells are wrong; if propolis, the binomial is, and the record
+  belongs with #154 rather than among the taxa.
+
 ## Vernacular name cells holding prose (11)
 
 These are shown to users as the plant's common name. The cell holds a phrase from the source study instead of a name.
