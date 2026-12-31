@@ -132,7 +132,7 @@
     "noDetails": "No details available.",
     "discoverHidden": "Discover Hidden Properties",
     "predictProperties": "Predict Properties via AI",
-    "useAiDesc": "Use our advanced AI models to predict unrecorded therapeutic properties of {name} based on its chemical composition.",
+    "useAiDesc": "Use our advanced AI models to predict unrecorded therapeutic properties of {{name}} based on its chemical composition.",
     "aiAnalyzing": "AI is analyzing compounds...",
     "aiResults": "AI Prediction Results",
     "aiReasoning": "AI Reasoning",
@@ -208,7 +208,7 @@
       "done": "Done"
     },
     "home": {
-      "badge": "PhytoSense v2",
+      "badge": "Catalogue of 155 documented taxa",
       "badgeOffline": "100% Offline SQLite",
       "heroTitle": "Decode Nature's Chemistry",
       "heroSubtitle": "AI Botanical Intelligence • 155 Curated Taxa",
@@ -227,7 +227,7 @@
       "catalogDesc": "155 endemic species",
       "catalogAction": "Browse",
       "advisorTitle": "Care Advisor",
-      "advisorDesc": "Evidence-graded care",
+      "advisorDesc": "Traditional uses and recorded cautions",
       "advisorAction": "Remedies",
       "gardenTitle": "Agronomy & Climate",
       "gardenDesc": "Irrigation & calendar",
@@ -247,7 +247,7 @@
       "photoDossier": "Photo Dossier"
     },
     "scan": {
-      "badge": "Multi-Provider Vision",
+      "badge": "Catalogue of 155 documented taxa",
       "title": "Botanical Recognition",
       "subtitle": "Capture a focused photo of leaves, flowers, or fruit. The resilient vision router balances Pl@ntNet and Kindwise automatically.",
       "targetOrgan": "Target Plant Organ:",
@@ -287,12 +287,12 @@
       "current": "Current:",
       "optimal": "Opt:",
       "weeklyVolume": "Total 7-day cumulative water requirement",
-      "cropCoefficient": "Crop Coefficient Kc: {kc} (mid-season stage)",
+      "cropCoefficient": "Crop Coefficient Kc: {{kc}} (mid-season stage)",
       "dailySchedule": "Daily Irrigation Schedule",
       "rainCovered": "0 L (Rain)",
       "practicalTips": "Practical Irrigation Guidelines",
       "harvestTitle": "Harvest & Foraging Guidelines",
-      "gdd": "Accumulated Growing Degree Days (7d): {gdd} GDD (base {base}°C)",
+      "gdd": "Accumulated Growing Degree Days (7d): {{gdd}} GDD (base {{base}}°C)",
       "annualCalendar": "Annual Phenological Calendar",
       "harvest": "Harvest",
       "sow": "Sow",
@@ -311,7 +311,7 @@
       "prevention": "Prevention & Cultural Controls"
     },
     "recommend": {
-      "badge": "Evidence-Graded AI Engine",
+      "badge": "Catalogue of 155 documented taxa",
       "title": "Therapeutic Care Advisor",
       "subtitle": "Select your wellness or dermatological need to discover medicinal plants with scientifically documented pharmacological actions.",
       "needQuestion": "What do you need help with?",
@@ -321,10 +321,10 @@
       "pediatricLabel": "Pediatric Subject (< 12 years)",
       "allergyLabel": "Asteraceae Allergy (Chamomile, Arnica)",
       "rankedTitle": "Ranked Recommendations",
-      "excludedBanner": "{count} species excluded for medical safety compliance",
+      "excludedBanner": "{{count}} species excluded for medical safety compliance",
       "offlineNotice": "Disconnected Field Mode • Local Botanical Safety Model Active",
-      "match": "{percent}% Match",
-      "grade": "Grade {grade}",
+      "match": "{{percent}}% Match",
+      "grade": "Grade {{grade}}",
       "viewMonograph": "View Clinical Monograph",
       "caution": "Use caution with sensitive skin",
       "needs": {
@@ -343,11 +343,10 @@
       "modeIndicator": "Embedded SQLite FTS5 • 155 Endemic Taxa",
       "searching": "Searching index...",
       "noMatchTitle": "No exact match found in local catalog",
-      "noMatchSub": "\"{query}\" might be an uncatalogued or exotic species.",
+      "noMatchSub": "\"{{query}}\" might be an uncatalogued or exotic species.",
       "deepResearch": "Launch Autonomous Deep Research"
     },
     "plant": {
-      "evidenceGrade": "Grade A Evidence",
       "commonFr": "Common (FR):",
       "traditionalAr": "Traditional (AR):",
       "inHerbarium": "In Herbarium",
@@ -359,7 +358,7 @@
       "partUsed": "Medicinal Part Used",
       "phytochemTitle": "Phytochemical Metabolites",
       "aiTitle": "AI Pharmacological Prediction",
-      "aiDesc": "Computational bioactivity analysis based on the metabolic profile of {name}.",
+      "aiDesc": "Computational bioactivity analysis based on the metabolic profile of {{name}}.",
       "runAi": "Run AI Prediction",
       "analyzing": "Analyzing secondary metabolites...",
       "predictedActions": "Predicted Pharmacological Actions",
@@ -369,9 +368,11 @@
       "close": "Close",
       "share": "Share Monograph",
       "addedAlertTitle": "Plant Added!",
-      "addedAlertDesc": "{name} has been saved to your Field Journal & Herbarium.",
+      "addedAlertDesc": "{{name}} has been saved to your Field Journal & Herbarium.",
       "openHerbarium": "Open Herbarium",
-      "continue": "Continue"
+      "continue": "Continue",
+      "basisInVitro": "in vitro evidence",
+      "basisInVivo": "in vivo evidence"
     },
     "journal": {
       "title": "Field Herbarium & Journal",
@@ -402,8 +403,8 @@
       "wateredDone": "Watered Today",
       "waterRecommended": "Watering Recommended",
       "waterDueToday": "Watering Due Today!",
-      "waterNextDays": "Next watering in {days} days",
-      "daysRemaining": "{days} days until next watering"
+      "waterNextDays": "Next watering in {{days}} days",
+      "daysRemaining": "{{days}} days until next watering"
     },
     "research": {
       "title": "Autonomous Deep Research",
@@ -431,7 +432,7 @@
       "predictedSub": "Neural network predictions based on chemical structures",
       "modeledTherapeutic": "Modeled Therapeutic Activities",
       "modeledTherapeuticDesc": "Computational pharmacology predictions based on metabolite synergy:",
-      "confidenceBadge": "{confidence} Confidence",
+      "confidenceBadge": "{{confidence}} Confidence",
       "noActivities": "No predicted pharmacological bioactivities available.",
       "mechanism": "Mechanism of action:",
       "disclaimer": "Scientific & Clinical Disclaimer: The information presented is generated via computational pharmacology and academic literature cross-referencing. It is strictly intended for scientific research and educational purposes.",

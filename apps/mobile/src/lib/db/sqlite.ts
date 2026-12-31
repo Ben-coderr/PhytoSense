@@ -1,6 +1,17 @@
 import * as SQLite from 'expo-sqlite';
 import plantsSeed from './plants_seed.json';
 
+/**
+ * Raise this whenever the catalogue schema or the seeding changes, so an
+ * upgrading device rebuilds its copy instead of keeping the old one.
+ *
+ * 2: the seeder was reading field names the exporter does not write
+ *    (scientific_name, composition, biological_activity, composition_tags),
+ *    so every row was stored with an empty name and no compounds. Adds
+ *    plant_activity, synonyms, and the catalogue's real safety flags.
+ */
+const CATALOGUE_SCHEMA_VERSION = 2;
+
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -63,6 +74,23 @@ async function initSchemaAndSeed(db: SQLite.SQLiteDatabase): Promise<void> {
       flag TEXT NOT NULL,
       severity TEXT NOT NULL,
       note TEXT,
+      route TEXT,
+      basis TEXT,
+      FOREIGN KEY(plant_id) REFERENCES plant(id) ON DELETE CASCADE
+    );
+
+    -- The therapeutic activities, with the provenance the catalogue records.
+    -- Without this the device had no activity data at all.
+    CREATE TABLE IF NOT EXISTS plant_activity (
+      plant_id INTEGER NOT NULL,
+      code TEXT NOT NULL,
+      label_fr TEXT,
+      label_en TEXT,
+      label_ar TEXT,
+      basis TEXT,
+      strength TEXT,
+      excerpt TEXT,
+      PRIMARY KEY (plant_id, code),
       FOREIGN KEY(plant_id) REFERENCES plant(id) ON DELETE CASCADE
     );
 
@@ -104,13 +132,42 @@ async function initSchemaAndSeed(db: SQLite.SQLiteDatabase): Promise<void> {
     console.warn('FTS5 virtual table init warning:', e);
   }
 
-  // 3. Seed data if table is empty
-  const countRow = await db.getFirstAsync<{ count: number }>(
-    'SELECT count(*) as count FROM plant'
-  );
+  // 3. Seed, or re-seed when the catalogue shape has moved on.
+  //
+  // "Seed only when the table is empty" is not enough on an upgrade: a device
+  // carrying the previous build already holds a full table, so a fix to the
+  // seeding would never reach it. Anyone upgrading from a build before this
+  // has 155 rows with empty names, which no search can match.
+  //
+  // Bump CATALOGUE_SCHEMA_VERSION whenever the seeding or the schema changes.
+  const versionRow = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const current = versionRow?.user_version ?? 0;
 
-  if (!countRow || countRow.count === 0) {
+  if (current < CATALOGUE_SCHEMA_VERSION) {
+    // Only the catalogue is rebuilt. journal_entry and weather_cache hold the
+    // user's own data and are deliberately left alone.
+    await db.execAsync(`
+      DELETE FROM plant_compound;
+      DELETE FROM compound;
+      DELETE FROM safety_flag;
+      DELETE FROM plant_name;
+      DELETE FROM plant;
+    `);
+    try {
+      await db.execAsync('DELETE FROM plant_activity; DELETE FROM plant_fts;');
+    } catch {
+      /* table may not exist on a very old install */
+    }
     await seedPlantsData(db);
+    await db.execAsync(`PRAGMA user_version = ${CATALOGUE_SCHEMA_VERSION}`);
+  } else {
+    const countRow = await db.getFirstAsync<{ count: number }>(
+      'SELECT count(*) as count FROM plant'
+    );
+    if (!countRow || countRow.count === 0) {
+      await seedPlantsData(db);
+      await db.execAsync(`PRAGMA user_version = ${CATALOGUE_SCHEMA_VERSION}`);
+    }
   }
 }
 
@@ -119,40 +176,59 @@ async function seedPlantsData(db: SQLite.SQLiteDatabase): Promise<void> {
     await db.withTransactionAsync(async () => {
       let plantId = 1;
       for (const p of plantsSeed as any[]) {
-        const acceptedName = (p.scientific_name || '').replace(/^"|"$/g, '').trim();
+        // These names must match data/pipelines/08_export_mobile_seed.py.
+        // They did not: the seeder read p.scientific_name, p.composition,
+        // p.biological_activity and p.composition_tags, none of which the
+        // exporter writes. Every plant was therefore stored with an empty
+        // name and no compounds, which is why searching the bundled
+        // catalogue for a species it contains returned nothing.
+        const acceptedName = (p.accepted_name || '').replace(/^"|"$/g, '').trim();
+        if (!acceptedName) continue;
         const family = p.family || 'Unknown';
         const region = p.region || null;
         const partUsed = p.part_used || null;
-        const compRaw = p.composition || null;
-        const actRaw = p.biological_activity || null;
+        const compRaw = p.composition_raw || null;
+        const actRaw = p.activity_raw || null;
 
-        // Insert plant
         await db.runAsync(
           `INSERT INTO plant (id, accepted_name, family, region, part_used, composition_raw, activity_raw)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
           [plantId, acceptedName, family, region, partUsed, compRaw, actRaw]
         );
 
-        // Insert french name
         if (p.french_name) {
           await db.runAsync(
-            `INSERT INTO plant_name (plant_id, lang, name, notes, kind) VALUES (?, 'fr', ?, ?, 'vernacular')`,
-            [plantId, p.french_name.trim(), p.french_notes || null]
+            `INSERT INTO plant_name (plant_id, lang, name, kind) VALUES (?, 'fr', ?, 'vernacular')`,
+            [plantId, String(p.french_name).trim()]
           );
         }
 
-        // Insert arabic name
         if (p.arabic_name) {
-          const arName = (p.arabic_name || '').replace(/^"|"$/g, '').trim();
-          await db.runAsync(
-            `INSERT INTO plant_name (plant_id, lang, name, notes, kind) VALUES (?, 'ar', ?, ?, 'vernacular')`,
-            [plantId, arName, p.arabic_notes || null]
-          );
+          const arName = String(p.arabic_name).replace(/^"|"$/g, '').trim();
+          if (arName) {
+            await db.runAsync(
+              `INSERT INTO plant_name (plant_id, lang, name, kind) VALUES (?, 'ar', ?, 'vernacular')`,
+              [plantId, arName]
+            );
+          }
         }
 
-        // Insert compound tags
-        if (Array.isArray(p.composition_tags)) {
-          for (const cTag of p.composition_tags) {
+        // Synonyms are how a reader who knows an older binomial finds the
+        // plant at all, so they are indexed rather than dropped.
+        if (Array.isArray(p.alt_names)) {
+          for (const alt of p.alt_names) {
+            const name = String(alt || '').trim();
+            if (name) {
+              await db.runAsync(
+                `INSERT INTO plant_name (plant_id, lang, name, kind) VALUES (?, 'la', ?, 'synonym')`,
+                [plantId, name]
+              );
+            }
+          }
+        }
+
+        if (Array.isArray(p.compounds)) {
+          for (const cTag of p.compounds) {
             if (!cTag) continue;
             await db.runAsync(
               `INSERT OR IGNORE INTO compound (name, chem_class) VALUES (?, 'secondary_metabolite')`,
@@ -171,31 +247,50 @@ async function seedPlantsData(db: SQLite.SQLiteDatabase): Promise<void> {
           }
         }
 
-        // Insert default safety flags for known toxic families or abortifacient herbs
-        if (family === 'Asteraceae') {
-          await db.runAsync(
-            `INSERT INTO safety_flag (plant_id, flag, severity, note)
-             VALUES (?, 'allergy_risk', 'caution', 'Potential contact dermatitis / Asteraceae pollen sensitivity')`,
-            [plantId]
-          );
+        if (Array.isArray(p.activities)) {
+          for (const a of p.activities) {
+            if (!a?.code) continue;
+            await db.runAsync(
+              `INSERT OR IGNORE INTO plant_activity
+                 (plant_id, code, label_fr, label_en, label_ar, basis, strength, excerpt)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+              [plantId, a.code, a.label_fr || null, a.label_en || null,
+               a.label_ar || null, a.basis || null, a.strength || null, a.excerpt || null]
+            );
+          }
         }
 
-        // Insert into FTS5
+        // The real, sourced contraindications. This used to invent one
+        // instead: every Asteraceae was given an allergy warning the data
+        // never recorded, while the 52 flags the catalogue does hold -- each
+        // with a route and a stated basis -- were ignored entirely.
+        if (Array.isArray(p.safety_flags)) {
+          for (const f of p.safety_flags) {
+            if (!f?.flag) continue;
+            await db.runAsync(
+              `INSERT INTO safety_flag (plant_id, flag, severity, note, route, basis)
+               VALUES (?, ?, ?, ?, ?, ?)`,
+              [plantId, f.flag, f.severity || 'info', f.note || null,
+               f.route || null, f.basis || null]
+            );
+          }
+        }
+
         try {
           await db.runAsync(
             `INSERT INTO plant_fts (plant_id, scientific_name, french_name, arabic_name, family, region)
              VALUES (?, ?, ?, ?, ?, ?)`,
             [
               plantId,
-              acceptedName,
+              [acceptedName, ...(Array.isArray(p.alt_names) ? p.alt_names : [])].join(' '),
               p.french_name || '',
-              (p.arabic_name || '').replace(/^"|"$/g, ''),
+              String(p.arabic_name || '').replace(/^"|"$/g, ''),
               family,
               region || '',
             ]
           );
         } catch {
-          // Ignore FTS insertion error if virtual table not supported
+          // FTS5 unavailable; the LIKE fallback in searchPlantsOffline covers it.
         }
 
         plantId++;

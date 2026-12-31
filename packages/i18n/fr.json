@@ -132,7 +132,7 @@
     "noDetails": "Aucun détail disponible.",
     "discoverHidden": "Découvrez les Propriétés Cachées",
     "predictProperties": "Prédire les Propriétés via IA",
-    "useAiDesc": "Utilisez nos modèles d'IA avancés pour prédire les propriétés thérapeutiques non enregistrées de {name} en fonction de sa composition chimique.",
+    "useAiDesc": "Utilisez nos modèles d'IA avancés pour prédire les propriétés thérapeutiques non enregistrées de {{name}} en fonction de sa composition chimique.",
     "aiAnalyzing": "L'IA analyse les composés...",
     "aiResults": "Résultats de Prédiction de l'IA",
     "aiReasoning": "Raisonnement de l'IA",
@@ -208,7 +208,7 @@
       "done": "Terminé"
     },
     "home": {
-      "badge": "PhytoSense v2",
+      "badge": "Catalogue de 155 taxons documentés",
       "badgeOffline": "100% Hors Ligne SQLite",
       "heroTitle": "Décryptez la Chimie Naturelle",
       "heroSubtitle": "Intelligence Botanique IA • 155 Taxons Algériens",
@@ -227,7 +227,7 @@
       "catalogDesc": "155 taxons endémiques",
       "catalogAction": "Explorer",
       "advisorTitle": "Conseils Thérapeutiques",
-      "advisorDesc": "Soins gradués scientifiquement",
+      "advisorDesc": "Usages traditionnels et précautions consignées",
       "advisorAction": "Remèdes",
       "gardenTitle": "Agronomie & Climat",
       "gardenDesc": "Irrigation et calendrier",
@@ -247,7 +247,7 @@
       "photoDossier": "Dossier Photo"
     },
     "scan": {
-      "badge": "Vision Multi-Sources",
+      "badge": "Catalogue de 155 taxons documentés",
       "title": "Reconnaissance Botanique",
       "subtitle": "Prenez une photo nette de feuilles, fleurs ou fruits. Le routeur vision équilibre automatiquement Pl@ntNet et Kindwise.",
       "targetOrgan": "Organe végétal ciblé :",
@@ -287,12 +287,12 @@
       "current": "Actuel :",
       "optimal": "Opt :",
       "weeklyVolume": "Besoin hydrique cumulé sur 7 jours",
-      "cropCoefficient": "Coefficient cultural Kc : {kc} (stade mi-saison)",
+      "cropCoefficient": "Coefficient cultural Kc : {{kc}} (stade mi-saison)",
       "dailySchedule": "Plan d'Irrigation Quotidien",
       "rainCovered": "0 L (Pluie)",
       "practicalTips": "Conseils Pratiques d'Irrigation",
       "harvestTitle": "Directives de Récolte & Cueillette",
-      "gdd": "Degrés-Jours Cumulés (7j) : {gdd} DJC (base {base}°C)",
+      "gdd": "Degrés-Jours Cumulés (7j) : {{gdd}} DJC (base {{base}}°C)",
       "annualCalendar": "Calendrier Phénologique Annuel",
       "harvest": "Récolte",
       "sow": "Semis",
@@ -311,7 +311,7 @@
       "prevention": "Pratiques Culturales & Prévention"
     },
     "recommend": {
-      "badge": "Moteur IA à Preuves Scientifiques",
+      "badge": "Catalogue de 155 taxons documentés",
       "title": "Conseils Thérapeutiques",
       "subtitle": "Sélectionnez votre besoin pour découvrir des plantes aux actions pharmacologiques documentées.",
       "needQuestion": "Quel est votre besoin de santé ?",
@@ -321,10 +321,10 @@
       "pediatricLabel": "Sujet Pédiatrique (< 12 ans)",
       "allergyLabel": "Allergie aux Astéracées (Camomille, Arnica)",
       "rankedTitle": "Recommandations Classées",
-      "excludedBanner": "{count} espèces exclues par précaution médicale",
+      "excludedBanner": "{{count}} espèces exclues par précaution médicale",
       "offlineNotice": "Mode Déconnecté • Modèle de Sécurité Botanique Local Actif",
-      "match": "{percent}% Correspondance",
-      "grade": "Grade {grade}",
+      "match": "{{percent}}% Correspondance",
+      "grade": "Grade {{grade}}",
       "viewMonograph": "Consulter la Monographie Clinique",
       "caution": "Prudence recommandée sur peau sensible",
       "needs": {
@@ -343,11 +343,10 @@
       "modeIndicator": "SQLite FTS5 Intégré • 155 Taxons Endémiques",
       "searching": "Recherche dans l'index...",
       "noMatchTitle": "Aucune correspondance exacte dans le catalogue local",
-      "noMatchSub": "\"{query}\" est peut-être une espèce non répertoriée ou exotique.",
+      "noMatchSub": "\"{{query}}\" est peut-être une espèce non répertoriée ou exotique.",
       "deepResearch": "Lancer la Recherche Approfondie par IA"
     },
     "plant": {
-      "evidenceGrade": "Preuve Scientifique Grade A",
       "commonFr": "Nom Commun (FR) :",
       "traditionalAr": "Nom Traditionnel (AR) :",
       "inHerbarium": "Dans l'Herbier",
@@ -359,7 +358,7 @@
       "partUsed": "Partie Médicinale Utilisée",
       "phytochemTitle": "Métabolites Phytochimiques",
       "aiTitle": "Prédiction Pharmacologique par IA",
-      "aiDesc": "Analyse computationnelle de bioactivité basée sur le profil métabolique de {name}.",
+      "aiDesc": "Analyse computationnelle de bioactivité basée sur le profil métabolique de {{name}}.",
       "runAi": "Lancer la Prédiction IA",
       "analyzing": "Analyse des métabolites secondaires...",
       "predictedActions": "Actions Pharmacologiques Prédites",
@@ -369,9 +368,11 @@
       "close": "Fermer",
       "share": "Partager la Monographie",
       "addedAlertTitle": "Plante Ajoutée !",
-      "addedAlertDesc": "{name} a été enregistrée dans votre Herbier & Journal de terrain.",
+      "addedAlertDesc": "{{name}} a été enregistrée dans votre Herbier & Journal de terrain.",
       "openHerbarium": "Ouvrir l'Herbier",
-      "continue": "Continuer"
+      "continue": "Continuer",
+      "basisInVitro": "données in vitro",
+      "basisInVivo": "données in vivo"
     },
     "journal": {
       "title": "Herbier de Terrain & Journal",
@@ -402,8 +403,8 @@
       "wateredDone": "Arrosé Aujourd'hui",
       "waterRecommended": "Arrosage Recommandé",
       "waterDueToday": "Arrosage Requis Aujourd'hui !",
-      "waterNextDays": "Prochain arrosage dans {days} jours",
-      "daysRemaining": "{days} jours avant le prochain soin"
+      "waterNextDays": "Prochain arrosage dans {{days}} jours",
+      "daysRemaining": "{{days}} jours avant le prochain soin"
     },
     "research": {
       "title": "Recherche Approfondie Autonome",
@@ -431,7 +432,7 @@
       "predictedSub": "Prédictions neurales basées sur les structures chimiques",
       "modeledTherapeutic": "Activités Thérapeutiques Modélisées",
       "modeledTherapeuticDesc": "Prédictions pharmacologiques computationnelles basées sur la synergie métabolique :",
-      "confidenceBadge": "Confiance {confidence}",
+      "confidenceBadge": "Confiance {{confidence}}",
       "noActivities": "Aucune bioactivité pharmacologique prédite disponible.",
       "mechanism": "Mécanisme d'action :",
       "disclaimer": "Avertissement Scientifique & Clinique : Les informations présentées sont générées par pharmacologie computationnelle et revue de la littérature académique. Elles sont strictement destinées à la recherche et à l'éducation.",

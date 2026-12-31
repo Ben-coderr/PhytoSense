@@ -34,6 +34,7 @@ import {
 } from 'lucide-react-native';
 
 import { colors, shadows, radii } from '../../src/lib/theme/tokens';
+import plantsSeed from '../../src/lib/db/plants_seed.json';
 
 const QUICK_FILTERS = [
   { label: 'Thyme (Zaatar)', query: 'Thymus' },
@@ -43,48 +44,63 @@ const QUICK_FILTERS = [
   { label: 'Numidian Fir', query: 'Abies' },
 ];
 
-const SPOTLIGHT_TAXA = [
-  {
-    id: 1,
-    scientific: 'Nigella sativa L.',
-    vernacular: 'Sanouj (السانوج) • Black Cumin',
-    family: 'Ranunculaceae',
-    grade: 'Grade A',
-    bioactive: 'Thymoquinone & Nigellone',
-    efficacy: 'Bronchodilator & Immune Defense',
-    indication: 'Immunity & Respiration',
-  },
-  {
-    id: 48,
-    scientific: 'Artemisia herba-alba Asso',
-    vernacular: 'Chih (الشيح) • White Wormwood',
-    family: 'Asteraceae',
-    grade: 'Grade A',
-    bioactive: 'Santonin & Camphor',
-    efficacy: 'Hypoglycemic & Visceral Spasmolytic',
-    indication: 'Metabolism & Digestion',
-  },
-  {
-    id: 46,
-    scientific: 'Rosmarinus officinalis L.',
-    vernacular: 'Iklil (إكليل الجبل) • Rosemary',
-    family: 'Lamiaceae',
-    grade: 'Grade A',
-    bioactive: 'Carnosol & 1,8-Cineole',
-    efficacy: 'Microcirculation & Cellular Defense',
-    indication: 'Circulation & Memory',
-  },
-  {
-    id: 45,
-    scientific: 'Thymus vulgaris L.',
-    vernacular: 'Zaatar (الزعتر) • Mountain Thyme',
-    family: 'Lamiaceae',
-    grade: 'Grade A',
-    bioactive: 'Thymol & Carvacrol',
-    efficacy: 'Antimicrobial & Biofilm Disruption',
-    indication: 'Antiseptic & Throat',
-  },
-];
+/**
+ * The spotlight is built from the bundled catalogue, not written by hand.
+ *
+ * The hand-written version was wrong in every way a list can be: the ids did
+ * not match the names beside them (id 48 was labelled Artemisia herba-alba but
+ * is Echium trygorrhizum; id 46 was labelled Rosmarinus officinalis but is
+ * Daucus carota), so tapping a card opened a different species. The bioactives
+ * ("Thymoquinone & Nigellone") and the efficacies ("Bronchodilator & Immune
+ * Defense") were not in the data at all, and every card claimed "Grade A" --
+ * a scale this catalogue does not use. What it does record is the basis for
+ * each activity: in vitro, in vivo, or unspecified.
+ *
+ * Deriving it means the card cannot drift from the record again.
+ */
+type Spotlight = {
+  id: number;
+  scientific: string;
+  vernacular: string;
+  family: string;
+  basis: string | null;
+  compounds: string;
+  activities: string;
+};
+
+function buildSpotlight(lang: string): Spotlight[] {
+  const labelFor = (a: any) =>
+    (lang === 'ar' ? a.label_ar : lang === 'en' ? a.label_en : a.label_fr) || a.code;
+
+  return (plantsSeed as any[])
+    // Only plants that actually carry both an activity and a compound: a
+    // spotlight with nothing recorded to show is just a name.
+    .filter((p) => (p.activities?.length ?? 0) > 0 && (p.compounds?.length ?? 0) > 0)
+    // Prefer the strongest basis the catalogue records.
+    .sort((a, b) => {
+      const rank = (p: any) =>
+        p.activities.some((x: any) => x.basis === 'in_vivo') ? 0 :
+        p.activities.some((x: any) => x.basis === 'in_vitro') ? 1 : 2;
+      return rank(a) - rank(b) || (b.activities.length - a.activities.length);
+    })
+    .slice(0, 6)
+    .map((p) => {
+      const vern = [p.french_name, p.arabic_name].filter(Boolean).join(' • ');
+      const bases = new Set(p.activities.map((a: any) => a.basis).filter(Boolean));
+      return {
+        id: p.id,
+        scientific: String(p.accepted_name || '').trim(),
+        vernacular: vern,
+        family: p.family || '',
+        // Shown only when the catalogue states one, rather than inventing a grade.
+        basis: bases.has('in_vivo') ? 'in vivo'
+             : bases.has('in_vitro') ? 'in vitro'
+             : null,
+        compounds: (p.compounds as string[]).slice(0, 3).join(', '),
+        activities: p.activities.slice(0, 3).map(labelFor).join(', '),
+      };
+    });
+}
 
 const REGIONS_DATA = [
   {
@@ -136,14 +152,15 @@ const REGIONS_DATA = [
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegionIdx, setSelectedRegionIdx] = useState(0);
   const [selectedSpotlightIdx, setSelectedSpotlightIdx] = useState(0);
 
   const activeRegion = REGIONS_DATA[selectedRegionIdx];
-  const activeSpotlight = SPOTLIGHT_TAXA[selectedSpotlightIdx];
+  const spotlightTaxa = React.useMemo(() => buildSpotlight(i18n.language || 'fr'), [i18n.language]);
+  const activeSpotlight = spotlightTaxa[selectedSpotlightIdx] ?? spotlightTaxa[0];
 
   const handleSearchSubmit = () => {
     if (searchQuery.trim().length > 0) {
@@ -382,7 +399,9 @@ export default function HomeScreen() {
               <Sparkles size={20} color="#D97706" />
             </View>
             <View style={[styles.actionBadge, { backgroundColor: colors.accentAmberTint }]}>
-              <Text style={[styles.actionBadgeText, { color: colors.warning }]}>Safety-Graded</Text>
+              <Text style={[styles.actionBadgeText, { color: colors.warning }]}>
+                {t('mobile.home.advisorBadge', { defaultValue: 'With cautions' })}
+              </Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -390,7 +409,7 @@ export default function HomeScreen() {
               {t('mobile.home.advisorTitle', { defaultValue: 'Care Advisor' })}
             </Text>
             <Text style={styles.actionDesc} numberOfLines={2}>
-              {t('mobile.home.advisorDesc', { defaultValue: 'Evidence-graded remedies & contraindications' })}
+              {t('mobile.home.advisorDesc', { defaultValue: 'Traditional uses and recorded cautions' })}
             </Text>
           </View>
           <View style={styles.actionFooter}>
@@ -532,7 +551,7 @@ export default function HomeScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.spotlightScroll}
       >
-        {SPOTLIGHT_TAXA.map((taxon, idx) => {
+        {spotlightTaxa.map((taxon, idx) => {
           const isSelected = selectedSpotlightIdx === idx;
           return (
             <TouchableOpacity
@@ -563,15 +582,17 @@ export default function HomeScreen() {
             <Text style={styles.featuredLatin}>{activeSpotlight.scientific}</Text>
             <Text style={styles.featuredVernacular}>{activeSpotlight.vernacular}</Text>
           </View>
-          <View style={styles.gradeBadge}>
-            <Text style={styles.gradeBadgeText}>{activeSpotlight.grade}</Text>
-          </View>
+          {activeSpotlight.basis ? (
+            <View style={styles.gradeBadge}>
+              <Text style={styles.gradeBadgeText}>{activeSpotlight.basis}</Text>
+            </View>
+          ) : null}
         </View>
 
         {/* Clinical Efficacy Highlight Badge */}
         <View style={styles.efficacyBox}>
           <Zap size={14} color="#059669" />
-          <Text style={styles.efficacyText}>{activeSpotlight.efficacy}</Text>
+          <Text style={styles.efficacyText}>{activeSpotlight.activities}</Text>
         </View>
 
         {/* Telemetry Tag Row */}
@@ -581,11 +602,9 @@ export default function HomeScreen() {
           </View>
           <View style={styles.compoundTag}>
             <Activity size={10} color="#065F46" style={{ marginRight: 3 }} />
-            <Text style={styles.compoundTagText}>{activeSpotlight.bioactive}</Text>
+            <Text style={styles.compoundTagText}>{activeSpotlight.compounds}</Text>
           </View>
-          <View style={styles.indicationTag}>
-            <Text style={styles.indicationTagText}>{activeSpotlight.indication}</Text>
-          </View>
+
         </View>
 
         <View style={styles.featuredFooter}>
