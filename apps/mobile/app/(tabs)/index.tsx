@@ -258,35 +258,35 @@ export default function HomeScreen() {
 
       {/* 2. Visual Statistics & Proof of Knowledge Cards */}
       <View style={styles.statsGrid}>
-        <View style={[styles.statCard, { borderColor: '#D1FAE5' }]}>
-          <View style={[styles.statIconBox, { backgroundColor: '#ECFDF5' }]}>
+        <View style={[styles.statCard, { borderColor: colors.primaryMuted }]}>
+          <View style={[styles.statIconBox, { backgroundColor: colors.primaryTint }]}>
             <Leaf size={15} color="#059669" />
           </View>
-          <Text style={[styles.statValue, { color: '#059669' }]}>155</Text>
+          <Text style={[styles.statValue, { color: colors.primary }]}>155</Text>
           <Text style={styles.statLabel}>{t('mobile.home.taxa', { defaultValue: 'Curated Taxa' })}</Text>
         </View>
 
-        <View style={[styles.statCard, { borderColor: '#DBEAFE' }]}>
-          <View style={[styles.statIconBox, { backgroundColor: '#EFF6FF' }]}>
+        <View style={[styles.statCard, { borderColor: colors.accentBlueTint }]}>
+          <View style={[styles.statIconBox, { backgroundColor: colors.accentBlueTint }]}>
             <Layers size={15} color="#2563EB" />
           </View>
-          <Text style={[styles.statValue, { color: '#2563EB' }]}>69</Text>
+          <Text style={[styles.statValue, { color: colors.accentBlue }]}>69</Text>
           <Text style={styles.statLabel}>{t('mobile.home.families', { defaultValue: 'Families' })}</Text>
         </View>
 
-        <View style={[styles.statCard, { borderColor: '#FEF3C7' }]}>
-          <View style={[styles.statIconBox, { backgroundColor: '#FFFBEB' }]}>
+        <View style={[styles.statCard, { borderColor: colors.accentAmberTint }]}>
+          <View style={[styles.statIconBox, { backgroundColor: colors.accentAmberTint }]}>
             <Zap size={15} color="#D97706" />
           </View>
-          <Text style={[styles.statValue, { color: '#D97706' }]}>FTS5</Text>
+          <Text style={[styles.statValue, { color: colors.warning }]}>FTS5</Text>
           <Text style={styles.statLabel}>{t('mobile.home.fuzzySearch', { defaultValue: 'Instant FTS5 Search' })}</Text>
         </View>
 
-        <View style={[styles.statCard, { borderColor: '#F3E8FF' }]}>
-          <View style={[styles.statIconBox, { backgroundColor: '#FAF5FF' }]}>
+        <View style={[styles.statCard, { borderColor: colors.accentPurpleTint }]}>
+          <View style={[styles.statIconBox, { backgroundColor: colors.accentPurpleTint }]}>
             <Sprout size={15} color="#7C3AED" />
           </View>
-          <Text style={[styles.statValue, { color: '#7C3AED' }]}>FAO</Text>
+          <Text style={[styles.statValue, { color: colors.accentPurple }]}>FAO</Text>
           <Text style={styles.statLabel}>{t('mobile.home.ecocrop', { defaultValue: 'ECOCROP Engine' })}</Text>
         </View>
       </View>
@@ -304,7 +304,7 @@ export default function HomeScreen() {
       <View style={styles.actionGrid}>
         {/* Module 1: Scan & Identify (Nature / AI Vision - Green) */}
         <TouchableOpacity
-          style={[styles.actionCard, { borderColor: '#D1FAE5' }]}
+          style={[styles.actionCard, { borderColor: colors.primaryMuted }]}
           onPress={() => router.push('/scan')}
           activeOpacity={0.82}
         >
@@ -312,11 +312,11 @@ export default function HomeScreen() {
           <Camera size={56} color="#059669" style={styles.cardWatermark} />
 
           <View style={styles.actionCardHeader}>
-            <View style={[styles.actionIconBox, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
+            <View style={[styles.actionIconBox, { backgroundColor: colors.primaryTint, borderColor: colors.primaryMuted }]}>
               <Camera size={20} color="#059669" />
             </View>
-            <View style={[styles.actionBadge, { backgroundColor: '#ECFDF5' }]}>
-              <Text style={[styles.actionBadgeText, { color: '#059669' }]}>AI Vision</Text>
+            <View style={[styles.actionBadge, { backgroundColor: colors.primaryTint }]}>
+              <Text style={[styles.actionBadgeText, { color: colors.primary }]}>AI Vision</Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -328,7 +328,7 @@ export default function HomeScreen() {
             </Text>
           </View>
           <View style={styles.actionFooter}>
-            <Text style={[styles.actionFooterLink, { color: '#059669' }]}>
+            <Text style={[styles.actionFooterLink, { color: colors.primary }]}>
               {t('mobile.home.scanAction', { defaultValue: 'Launch Camera' })}
             </Text>
             <ArrowRight size={13} color="#059669" />
@@ -337,7 +337,7 @@ export default function HomeScreen() {
 
         {/* Module 2: Botanical Catalog (Data / Offline - Blue) */}
         <TouchableOpacity
-          style={[styles.actionCard, { borderColor: '#DBEAFE' }]}
+          style={[styles.actionCard, { borderColor: colors.accentBlueTint }]}
           onPress={() => router.push('/search')}
           activeOpacity={0.82}
         >
@@ -345,11 +345,11 @@ export default function HomeScreen() {
           <Search size={56} color="#2563EB" style={styles.cardWatermark} />
 
           <View style={styles.actionCardHeader}>
-            <View style={[styles.actionIconBox, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
+            <View style={[styles.actionIconBox, { backgroundColor: colors.accentBlueTint, borderColor: colors.accentBlueEdge }]}>
               <Search size={20} color="#2563EB" />
             </View>
-            <View style={[styles.actionBadge, { backgroundColor: '#EFF6FF' }]}>
-              <Text style={[styles.actionBadgeText, { color: '#2563EB' }]}>Offline FTS5</Text>
+            <View style={[styles.actionBadge, { backgroundColor: colors.accentBlueTint }]}>
+              <Text style={[styles.actionBadgeText, { color: colors.accentBlue }]}>Offline FTS5</Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -361,7 +361,7 @@ export default function HomeScreen() {
             </Text>
           </View>
           <View style={styles.actionFooter}>
-            <Text style={[styles.actionFooterLink, { color: '#2563EB' }]}>
+            <Text style={[styles.actionFooterLink, { color: colors.accentBlue }]}>
               {t('mobile.home.catalogAction', { defaultValue: 'Browse Catalog' })}
             </Text>
             <ArrowRight size={13} color="#2563EB" />
@@ -370,7 +370,7 @@ export default function HomeScreen() {
 
         {/* Module 3: Care Advisor (Care / Remedies - Amber/Orange) */}
         <TouchableOpacity
-          style={[styles.actionCard, { borderColor: '#FEF3C7' }]}
+          style={[styles.actionCard, { borderColor: colors.accentAmberTint }]}
           onPress={() => router.push('/recommend')}
           activeOpacity={0.82}
         >
@@ -378,11 +378,11 @@ export default function HomeScreen() {
           <Sparkles size={56} color="#D97706" style={styles.cardWatermark} />
 
           <View style={styles.actionCardHeader}>
-            <View style={[styles.actionIconBox, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
+            <View style={[styles.actionIconBox, { backgroundColor: colors.accentAmberTint, borderColor: colors.accentAmberEdge }]}>
               <Sparkles size={20} color="#D97706" />
             </View>
-            <View style={[styles.actionBadge, { backgroundColor: '#FFFBEB' }]}>
-              <Text style={[styles.actionBadgeText, { color: '#D97706' }]}>Safety-Graded</Text>
+            <View style={[styles.actionBadge, { backgroundColor: colors.accentAmberTint }]}>
+              <Text style={[styles.actionBadgeText, { color: colors.warning }]}>Safety-Graded</Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -394,7 +394,7 @@ export default function HomeScreen() {
             </Text>
           </View>
           <View style={styles.actionFooter}>
-            <Text style={[styles.actionFooterLink, { color: '#D97706' }]}>
+            <Text style={[styles.actionFooterLink, { color: colors.warning }]}>
               {t('mobile.home.advisorAction', { defaultValue: 'Find Remedies' })}
             </Text>
             <ArrowRight size={13} color="#D97706" />
@@ -403,7 +403,7 @@ export default function HomeScreen() {
 
         {/* Module 4: Agronomy & Climate (Agriculture - Purple) */}
         <TouchableOpacity
-          style={[styles.actionCard, { borderColor: '#F3E8FF' }]}
+          style={[styles.actionCard, { borderColor: colors.accentPurpleTint }]}
           onPress={() => router.push('/garden')}
           activeOpacity={0.82}
         >
@@ -411,11 +411,11 @@ export default function HomeScreen() {
           <Sprout size={56} color="#7C3AED" style={styles.cardWatermark} />
 
           <View style={styles.actionCardHeader}>
-            <View style={[styles.actionIconBox, { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' }]}>
+            <View style={[styles.actionIconBox, { backgroundColor: colors.accentPurpleTint, borderColor: colors.accentPurpleTint }]}>
               <Sprout size={20} color="#7C3AED" />
             </View>
-            <View style={[styles.actionBadge, { backgroundColor: '#FAF5FF' }]}>
-              <Text style={[styles.actionBadgeText, { color: '#7C3AED' }]}>ECOCROP</Text>
+            <View style={[styles.actionBadge, { backgroundColor: colors.accentPurpleTint }]}>
+              <Text style={[styles.actionBadgeText, { color: colors.accentPurple }]}>ECOCROP</Text>
             </View>
           </View>
           <View style={styles.actionBody}>
@@ -427,7 +427,7 @@ export default function HomeScreen() {
             </Text>
           </View>
           <View style={styles.actionFooter}>
-            <Text style={[styles.actionFooterLink, { color: '#7C3AED' }]}>
+            <Text style={[styles.actionFooterLink, { color: colors.accentPurple }]}>
               {t('mobile.home.gardenAction', { defaultValue: 'View Calendar' })}
             </Text>
             <ArrowRight size={13} color="#7C3AED" />
@@ -477,21 +477,21 @@ export default function HomeScreen() {
         {/* Regional Visual Telemetry Cards */}
         <View style={styles.regionalMetricsRow}>
           <View style={styles.regionalMetricBox}>
-            <View style={[styles.metricIconCircle, { backgroundColor: '#FEF3C7' }]}>
+            <View style={[styles.metricIconCircle, { backgroundColor: colors.accentAmberTint }]}>
               <CloudSun size={15} color="#D97706" />
             </View>
             <Text style={styles.regionalMetricVal}>{activeRegion.et0}</Text>
             <Text style={styles.regionalMetricLabel}>{t('mobile.home.et0Rate', { defaultValue: 'ET₀ Rate' })}</Text>
           </View>
           <View style={styles.regionalMetricBox}>
-            <View style={[styles.metricIconCircle, { backgroundColor: '#E0F2FE' }]}>
+            <View style={[styles.metricIconCircle, { backgroundColor: colors.accentBlueTint }]}>
               <Droplets size={15} color="#0284C7" />
             </View>
             <Text style={styles.regionalMetricVal}>{activeRegion.irrigation}</Text>
             <Text style={styles.regionalMetricLabel}>{t('mobile.home.waterNeed', { defaultValue: 'Water Need' })}</Text>
           </View>
           <View style={styles.regionalMetricBox}>
-            <View style={[styles.metricIconCircle, { backgroundColor: '#ECFDF5' }]}>
+            <View style={[styles.metricIconCircle, { backgroundColor: colors.primaryTint }]}>
               <ThermometerSun size={15} color="#059669" />
             </View>
             <Text style={styles.regionalMetricVal}>{activeRegion.soilPh}</Text>
@@ -635,7 +635,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -674,18 +674,18 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.primaryMuted,
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: radii.full,
-    shadowColor: '#059669',
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
     elevation: 1,
   },
   brandEmblemText: {
-    color: '#059669',
+    color: colors.primary,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: -0.2,
@@ -696,18 +696,18 @@ const styles = StyleSheet.create({
     gap: 5,
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: colors.accentBlueEdge,
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: radii.full,
-    shadowColor: '#2563EB',
+    shadowColor: colors.accentBlue,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
     elevation: 1,
   },
   badgeOfflineText: {
-    color: '#2563EB',
+    color: colors.accentBlue,
     fontSize: 11.5,
     fontWeight: '700',
   },
@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   heroTitle: {
-    color: '#0F172A',
+    color: colors.textPrimary,
     fontSize: 25,
     fontWeight: '900',
     letterSpacing: -0.6,
@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   heroSubtitle: {
-    color: '#334155',
+    color: colors.textSecondary,
     fontSize: 12.5,
     fontWeight: '700',
     letterSpacing: -0.1,
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'rgba(226, 232, 240, 0.95)',
     marginBottom: 12,
-    shadowColor: '#0F172A',
+    shadowColor: colors.textPrimary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -755,14 +755,14 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 13.5,
-    color: '#0F172A',
+    color: colors.textPrimary,
     fontWeight: '500',
   },
   searchBtn: {
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: '#059669',
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -776,7 +776,7 @@ const styles = StyleSheet.create({
   popularLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#475569',
+    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -793,14 +793,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 5.5,
     borderRadius: radii.full,
-    shadowColor: '#0F172A',
+    shadowColor: colors.textPrimary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
     elevation: 1,
   },
   filterChipText: {
-    color: '#334155',
+    color: colors.textSecondary,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -813,7 +813,7 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 18,
     paddingVertical: 10,
     paddingHorizontal: 6,
@@ -837,7 +837,7 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: '#64748B',
+    color: colors.textMuted,
     textAlign: 'center',
   },
 
@@ -850,18 +850,18 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   sectionTitle: {
-    color: '#0F172A',
+    color: colors.textPrimary,
     fontSize: 16.5,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
   sectionSubtitle: {
-    color: '#64748B',
+    color: colors.textMuted,
     fontSize: 11.5,
     fontWeight: '600',
   },
   seeAllText: {
-    color: '#059669',
+    color: colors.primary,
     fontSize: 12.5,
     fontWeight: '700',
   },
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
     width: '48%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 22,
     padding: 14,
     borderWidth: 1,
@@ -920,13 +920,13 @@ const styles = StyleSheet.create({
   actionTitle: {
     fontSize: 13.5,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.textPrimary,
     marginBottom: 3,
     letterSpacing: -0.2,
   },
   actionDesc: {
     fontSize: 11,
-    color: '#64748B',
+    color: colors.textMuted,
     lineHeight: 15,
   },
   actionFooter: {
@@ -935,7 +935,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 7,
     borderTopWidth: 1,
-    borderTopColor: '#F8FAFC',
+    borderTopColor: colors.background,
   },
   actionFooterLink: {
     fontSize: 11,
@@ -944,11 +944,11 @@ const styles = StyleSheet.create({
 
   /* Regional Agronomy Card */
   regionalCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 24,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     marginBottom: 20,
     ...shadows.card,
   },
@@ -961,16 +961,16 @@ const styles = StyleSheet.create({
   regionalTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.textPrimary,
   },
   seasonBadge: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
     paddingHorizontal: 8,
     paddingVertical: 3.5,
     borderRadius: radii.full,
   },
   seasonBadgeText: {
-    color: '#059669',
+    color: colors.primary,
     fontSize: 10.5,
     fontWeight: '700',
   },
@@ -979,29 +979,29 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   regionChip: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 5.5,
     borderRadius: radii.md,
   },
   regionChipActive: {
-    backgroundColor: '#059669',
-    borderColor: '#059669',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   regionChipText: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#475569',
+    color: colors.textSecondary,
   },
   regionChipTextActive: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
   },
   regionSub: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: colors.textMuted,
     fontWeight: '500',
     marginBottom: 12,
   },
@@ -1014,12 +1014,12 @@ const styles = StyleSheet.create({
   regionalMetricBox: {
     flex: 1,
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
     borderRadius: 16,
     paddingVertical: 10,
     paddingHorizontal: 6,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
+    borderColor: colors.surfaceSubtle,
   },
   metricIconCircle: {
     width: 28,
@@ -1032,13 +1032,13 @@ const styles = StyleSheet.create({
   regionalMetricVal: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.textPrimary,
     marginBottom: 1,
   },
   regionalMetricLabel: {
     fontSize: 9.5,
     fontWeight: '600',
-    color: '#64748B',
+    color: colors.textMuted,
   },
   regionalActionBtn: {
     flexDirection: 'row',
@@ -1047,10 +1047,10 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 11,
     borderRadius: 14,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
   },
   regionalActionText: {
-    color: '#059669',
+    color: colors.primary,
     fontSize: 12.5,
     fontWeight: '700',
   },
@@ -1061,36 +1061,36 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   spotlightChip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 5.5,
     borderRadius: radii.full,
     ...shadows.subtle,
   },
   spotlightChipActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#059669',
+    backgroundColor: colors.primaryTint,
+    borderColor: colors.primary,
   },
   spotlightChipText: {
     fontSize: 11.5,
     fontStyle: 'italic',
     fontWeight: '600',
-    color: '#475569',
+    color: colors.textSecondary,
   },
   spotlightChipTextActive: {
-    color: '#059669',
+    color: colors.primary,
     fontWeight: '700',
   },
 
   /* Featured Plant Card */
   featuredCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 24,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     marginBottom: 18,
     ...shadows.card,
   },
@@ -1104,32 +1104,32 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   featuredLatin: {
     fontSize: 15.5,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.textPrimary,
     fontStyle: 'italic',
   },
   featuredVernacular: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: colors.textMuted,
     fontWeight: '600',
     marginTop: 1,
   },
   gradeBadge: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
     paddingHorizontal: 7,
     paddingVertical: 3.5,
     borderRadius: radii.xs,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.primaryMuted,
   },
   gradeBadgeText: {
-    color: '#059669',
+    color: colors.primary,
     fontSize: 10.5,
     fontWeight: '700',
   },
@@ -1137,13 +1137,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: colors.primaryTint,
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: colors.primaryTint,
   },
   efficacyText: {
     fontSize: 12,
@@ -1158,7 +1158,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   familyTag: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceSubtle,
     paddingHorizontal: 7,
     paddingVertical: 3.5,
     borderRadius: radii.xs,
@@ -1166,31 +1166,31 @@ const styles = StyleSheet.create({
   familyTagText: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: '#475569',
+    color: colors.textSecondary,
     textTransform: 'uppercase',
   },
   compoundTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
     paddingHorizontal: 7,
     paddingVertical: 3.5,
     borderRadius: radii.xs,
   },
   compoundTagText: {
     fontSize: 9.5,
-    color: '#059669',
+    color: colors.primary,
     fontWeight: '700',
   },
   indicationTag: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: colors.accentAmberTint,
     paddingHorizontal: 7,
     paddingVertical: 3.5,
     borderRadius: radii.xs,
   },
   indicationTagText: {
     fontSize: 9.5,
-    color: '#92400E',
+    color: colors.warning,
     fontWeight: '700',
   },
   featuredFooter: {
@@ -1199,10 +1199,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: colors.surfaceSubtle,
   },
   featuredFooterText: {
-    color: '#059669',
+    color: colors.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1212,11 +1212,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 22,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     marginBottom: 10,
     ...shadows.card,
   },
@@ -1224,7 +1224,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1237,11 +1237,11 @@ const styles = StyleSheet.create({
   journalTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.textPrimary,
   },
   journalDesc: {
     fontSize: 11,
-    color: '#64748B',
+    color: colors.textMuted,
     lineHeight: 15,
     marginBottom: 6,
   },
@@ -1250,16 +1250,16 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   journalPill: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: radii.xs,
   },
   journalPillText: {
     fontSize: 9,
-    color: '#64748B',
+    color: colors.textMuted,
     fontWeight: '600',
   },
 });

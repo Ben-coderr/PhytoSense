@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
   },
   saveSpecimenText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   organChipTextActive: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
   },
   viewfinderCard: {
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
   },
   retakeText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   cameraBtnText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
     ...shadows.elevated,
   },
   openDossierText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 14,
     fontWeight: '700',
   },

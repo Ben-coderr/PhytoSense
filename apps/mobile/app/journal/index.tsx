@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   addBtnText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
     fontSize: 13,
   },
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   emptyAddBtnText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
     fontSize: 14,
   },
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: 6,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: colors.accentBlueEdge,
   },
   gpsText: {
     color: colors.accentBlue,
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
   waterBadgeUrgent: {
     backgroundColor: colors.accentRoseTint,
     borderWidth: 1,
-    borderColor: '#FECDD3',
+    borderColor: colors.accentRoseEdge,
   },
   waterBadgeOk: {
     backgroundColor: colors.primaryTint,
@@ -663,7 +663,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
   },
   waterBtnText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -792,7 +792,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   saveBtnText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
     fontSize: 15,
   },

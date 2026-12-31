@@ -37,9 +37,9 @@ function HeaderBrandTitle({ title, isHome = false }: { title: string; isHome?: b
             width: 38,
             height: 38,
             borderRadius: 13,
-            backgroundColor: '#ECFDF5',
+            backgroundColor: colors.primaryTint,
             borderWidth: 1,
-            borderColor: '#D1FAE5',
+            borderColor: colors.primaryMuted,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -51,7 +51,7 @@ function HeaderBrandTitle({ title, isHome = false }: { title: string; isHome?: b
             style={{
               fontSize: 20,
               fontWeight: '900',
-              color: '#0F172A',
+              color: colors.textPrimary,
               letterSpacing: -0.4,
               lineHeight: 22,
             }}
@@ -62,7 +62,7 @@ function HeaderBrandTitle({ title, isHome = false }: { title: string; isHome?: b
             style={{
               fontSize: 10,
               fontWeight: '700',
-              color: '#059669',
+              color: colors.primary,
               letterSpacing: 0.1,
             }}
           >
@@ -80,9 +80,9 @@ function HeaderBrandTitle({ title, isHome = false }: { title: string; isHome?: b
           width: 34,
           height: 34,
           borderRadius: 11,
-          backgroundColor: '#ECFDF5',
+          backgroundColor: colors.primaryTint,
           borderWidth: 1,
-          borderColor: '#D1FAE5',
+          borderColor: colors.primaryMuted,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -93,7 +93,7 @@ function HeaderBrandTitle({ title, isHome = false }: { title: string; isHome?: b
         style={{
           fontSize: 18.5,
           fontWeight: '800',
-          color: '#0F172A',
+          color: colors.textPrimary,
           letterSpacing: -0.4,
         }}
       >
@@ -159,7 +159,7 @@ function HeaderRightControls() {
               <View style={headerStyles.modalTelemetryRow}>
                 <ShieldCheck size={15} color={colors.accentBlue} />
                 <Text style={headerStyles.modalTelemetryText}>{t('mobile.headers.safetyFilters', { defaultValue: 'Deterministic Safety Filters' })}</Text>
-                <View style={[headerStyles.activePill, { backgroundColor: '#EFF6FF' }]}>
+                <View style={[headerStyles.activePill, { backgroundColor: colors.accentBlueTint }]}>
                   <Text style={[headerStyles.activePillText, { color: colors.accentBlue }]}>{t('mobile.headers.active', { defaultValue: 'Active' })}</Text>
                 </View>
               </View>
@@ -215,9 +215,9 @@ const headerStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -231,11 +231,11 @@ const headerStyles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     ...shadows.card,
   },
   modalHeader: {
@@ -248,20 +248,20 @@ const headerStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: colors.primaryMuted,
   },
   modalUserName: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.textPrimary,
   },
   modalUserRole: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: colors.textMuted,
     fontWeight: '600',
     marginTop: 1,
   },
@@ -269,18 +269,18 @@ const headerStyles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalTelemetryBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
     borderRadius: 14,
     padding: 12,
     gap: 10,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
+    borderColor: colors.surfaceSubtle,
   },
   modalTelemetryRow: {
     flexDirection: 'row',
@@ -292,10 +292,10 @@ const headerStyles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '600',
-    color: '#334155',
+    color: colors.textSecondary,
   },
   activePill: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.primaryTint,
     paddingHorizontal: 7,
     paddingVertical: 2.5,
     borderRadius: 10,
@@ -311,7 +311,7 @@ const headerStyles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: colors.surfaceSubtle,
   },
   modalActionLeft: {
     flexDirection: 'row',
@@ -321,17 +321,17 @@ const headerStyles = StyleSheet.create({
   modalActionText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#1E293B',
+    color: colors.textPrimary,
   },
   modalCloseAction: {
     marginTop: 16,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.textPrimary,
     borderRadius: 14,
     paddingVertical: 11,
     alignItems: 'center',
   },
   modalCloseActionText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -352,12 +352,12 @@ export default function TabsLayout() {
           end: 20,
           height: 66,
           borderRadius: 28,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: colors.surface,
           borderWidth: 1,
-          borderColor: '#E2E8F0',
+          borderColor: colors.border,
           paddingTop: 0,
           paddingBottom: 0,
-          shadowColor: '#0F172A',
+          shadowColor: colors.textPrimary,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.1,
           shadowRadius: 18,
@@ -386,20 +386,20 @@ export default function TabsLayout() {
           textAlign: 'center',
         },
         headerStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: colors.surface,
           height: Platform.OS === 'ios' ? 116 : 88,
-          shadowColor: '#0F172A',
+          shadowColor: colors.textPrimary,
           shadowOffset: { width: 0, height: 1 },
           shadowOpacity: 0.04,
           shadowRadius: 4,
           elevation: 2,
         },
         headerTitleAlign: 'left',
-        headerTintColor: '#0F172A',
+        headerTintColor: colors.textPrimary,
         headerTitleStyle: {
           fontWeight: '800',
           fontSize: 20,
-          color: '#0F172A',
+          color: colors.textPrimary,
           letterSpacing: -0.4,
         },
         headerTitleContainerStyle: {

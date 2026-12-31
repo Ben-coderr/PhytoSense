@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Globe, ChevronDown } from 'lucide-react-native';
 import { applyDirection, SupportedLanguage } from '../lib/i18n/rtl';
+import { colors } from '../lib/theme/tokens';
 
 const LANG_CYCLE: SupportedLanguage[] = ['en', 'fr', 'ar'];
 
@@ -45,20 +46,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
+    borderColor: colors.border,
+    shadowColor: colors.textPrimary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 1,
   },
   langText: {
-    color: '#0F172A',
+    color: colors.textPrimary,
     fontSize: 13,
     fontWeight: '700',
   },

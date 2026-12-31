@@ -812,8 +812,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FFF1F2',
-    borderColor: '#FECDD3',
+    backgroundColor: colors.accentRoseTint,
+    borderColor: colors.accentRoseEdge,
     borderWidth: 1,
     padding: 12,
     borderRadius: radii.md,
@@ -869,7 +869,7 @@ const styles = StyleSheet.create({
   },
   limitingBanner: {
     backgroundColor: colors.accentAmberTint,
-    borderColor: '#FDE68A',
+    borderColor: colors.accentAmberEdge,
     borderWidth: 1,
     borderRadius: radii.md,
     padding: 12,
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   limitingDetail: {
-    color: '#92400E',
+    color: colors.warning,
     fontSize: 12,
     fontWeight: '600',
     marginBottom: 4,
@@ -934,7 +934,7 @@ const styles = StyleSheet.create({
   },
   irrigationHero: {
     backgroundColor: colors.accentBlueTint,
-    borderColor: '#BAE6FD',
+    borderColor: colors.accentBlueEdge,
     borderWidth: 1,
     borderRadius: radii.lg,
     padding: 18,
@@ -946,7 +946,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   irrigationSub: {
-    color: '#0369A1',
+    color: colors.accentBlue,
     fontSize: 13,
     marginTop: 2,
   },
@@ -1027,14 +1027,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: colors.accentAmberTint,
-    borderColor: '#FDE68A',
+    borderColor: colors.accentAmberEdge,
     borderWidth: 1,
     borderRadius: radii.md,
     padding: 12,
     marginBottom: 8,
   },
   alertCardText: {
-    color: '#92400E',
+    color: colors.warning,
     fontSize: 12,
     flex: 1,
     fontWeight: '500',
@@ -1085,7 +1085,7 @@ const styles = StyleSheet.create({
   },
   monthCellHarvest: {
     backgroundColor: colors.accentAmberTint,
-    borderColor: '#FDE68A',
+    borderColor: colors.accentAmberEdge,
   },
   monthCellSow: {
     backgroundColor: colors.primaryTint,
@@ -1127,7 +1127,7 @@ const styles = StyleSheet.create({
   },
   diagnoseHero: {
     backgroundColor: colors.accentRoseTint,
-    borderColor: '#FECDD3',
+    borderColor: colors.accentRoseEdge,
     borderWidth: 1,
     borderRadius: radii.lg,
     padding: 18,
@@ -1182,7 +1182,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   diagnoseActionText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
     fontSize: 15,
   },
@@ -1230,7 +1230,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radii.xs,
     borderWidth: 1,
-    borderColor: '#FECDD3',
+    borderColor: colors.accentRoseEdge,
   },
   confidenceTagText: {
     color: colors.accentRose,

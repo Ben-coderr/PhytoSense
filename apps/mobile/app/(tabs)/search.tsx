@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   filterChipTextActive: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
   },
   loadingBox: {
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     ...shadows.elevated,
   },
   deepResearchText: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontSize: 13,
     fontWeight: '700',
   },

@@ -19,6 +19,7 @@ import {
 } from '@expo-google-fonts/ibm-plex-sans';
 
 import { colors, fonts } from '../src/lib/theme/tokens';
+import { applyDefaultFont } from '../src/lib/theme/applyFont';
 
 import '../src/lib/i18n';
 import { applyDirection } from '../src/lib/i18n/rtl';
@@ -41,6 +42,15 @@ function InnerLayout() {
   useEffect(() => {
     const currentLang = (i18n.language || 'fr') as 'en' | 'fr' | 'ar';
     applyDirection(currentLang);
+    applyDefaultFont(currentLang === 'ar');
+  }, []);
+
+  // The default face has to follow the language, not just the first render:
+  // switching to Arabic must bring Cairo with it.
+  useEffect(() => {
+    const onChange = (lng: string) => applyDefaultFont(lng === 'ar');
+    i18n.on('languageChanged', onChange);
+    return () => { i18n.off('languageChanged', onChange); };
   }, []);
 
   return (

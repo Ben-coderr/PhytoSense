@@ -153,7 +153,7 @@ export default function RecommendScreen() {
             value={isPregnant}
             onValueChange={setIsPregnant}
             trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor={isPregnant ? '#FFFFFF' : '#FFFFFF'}
+            thumbColor={isPregnant ? colors.surface : colors.surface}
           />
         </View>
 
@@ -163,7 +163,7 @@ export default function RecommendScreen() {
             value={isChild}
             onValueChange={setIsChild}
             trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor={isChild ? '#FFFFFF' : '#FFFFFF'}
+            thumbColor={isChild ? colors.surface : colors.surface}
           />
         </View>
 
@@ -173,7 +173,7 @@ export default function RecommendScreen() {
             value={hasAsteraceaeAllergy}
             onValueChange={setHasAsteraceaeAllergy}
             trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor={hasAsteraceaeAllergy ? '#FFFFFF' : '#FFFFFF'}
+            thumbColor={hasAsteraceaeAllergy ? colors.surface : colors.surface}
           />
         </View>
 
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: colors.accentRoseTint ?? '#FDECEC',
+    backgroundColor: colors.accentRoseTint ?? colors.accentRoseTint,
     borderRadius: radii.lg,
     padding: 14,
     marginTop: 14,
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   chipTextSelected: {
-    color: '#FFFFFF',
+    color: colors.surface,
     fontWeight: '700',
   },
   safetyCard: {
