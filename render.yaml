@@ -1,0 +1,31 @@
+# Render blueprint for the PhytoSense API.
+#
+# The web app is deployed separately on Vercel (see vercel.json) and needs
+# API_URL pointing at whatever hostname this service gets, or every feature
+# in the dashboard fails. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: phytosense-api
+    runtime: docker
+    # Build context is the repository root: the image copies data/ in, so the
+    # catalogue ships inside it and there is no database to provision.
+    dockerfilePath: ./services/api/Dockerfile
+    dockerContext: .
+    plan: free
+    region: frankfurt
+    healthCheckPath: /v1/health
+    envVars:
+      # sync: false means Render asks for the value and keeps it in its own
+      # secret store. Do not put the keys in this file -- it is committed.
+      #
+      # None of these is required. Without one, the affected feature reports
+      # itself unavailable instead of inventing an answer; /v1/capabilities
+      # shows exactly which are live.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: PLANTNET_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

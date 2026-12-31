@@ -24,8 +24,12 @@ would all fail. Deploy the API **first**, then point the web app at it.
 
 ## 1. The API
 
-Any host that takes a Dockerfile works. The image copies `data/` in, so the
-catalogue ships with it and there is no database to provision.
+`render.yaml` in the repository root is a ready blueprint. On Render: **New →
+Blueprint**, pick this repository, and it reads that file. It asks for the three
+API keys as it creates the service; paste them there, never into the file.
+
+Any other host that takes a Dockerfile works too. The image copies `data/` in,
+so the catalogue ships with it and there is no database to provision.
 
 Build context is the **repository root**, not `services/api`:
 
