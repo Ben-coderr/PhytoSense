@@ -46,6 +46,42 @@ if [ "${1:-}" = "--clean" ] || [ ! -d android ]; then
   pnpm exec expo prebuild --platform android --no-install
 fi
 
+echo "==> Syncing the version from app.config.ts"
+# app.config.ts is the source of truth, but its values only reach build.gradle
+# when prebuild regenerates android/. Without this, bumping the version and
+# rebuilding silently ships the previous versionCode -- which Android then
+# refuses to install over an existing copy.
+python3 - "$MOBILE/app.config.ts" "$MOBILE/android/app/build.gradle" <<'PY'
+import re, sys, pathlib
+cfg, gradle = (pathlib.Path(a) for a in sys.argv[1:3])
+c = cfg.read_text()
+name = re.search(r"version:\s*'([^']+)'", c).group(1)
+code = re.search(r"versionCode:\s*(\d+)", c)
+code = code.group(1) if code else "1"
+g = gradle.read_text()
+g = re.sub(r"versionCode\s+\d+", f"versionCode {code}", g, count=1)
+g = re.sub(r'versionName\s+"[^"]*"', f'versionName "{name}"', g, count=1)
+gradle.write_text(g)
+print(f"    versionName {name}, versionCode {code}")
+PY
+
+echo "==> Raising the Gradle JVM limits"
+# The template ships -Xmx2048m -XX:MaxMetaspaceSize=512m. That metaspace is not
+# enough for this dependency graph: the build ran all 738 tasks and then died
+# with OutOfMemoryError: Metaspace while closing the session. prebuild rewrites
+# gradle.properties, so this is re-applied on every build rather than committed.
+python3 - "$MOBILE/android/gradle.properties" <<'PY'
+import re, sys, pathlib
+p = pathlib.Path(sys.argv[1]); s = p.read_text()
+want = "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m"
+if re.search(r"^org\.gradle\.jvmargs=.*$", s, re.M):
+    s = re.sub(r"^org\.gradle\.jvmargs=.*$", want, s, count=1, flags=re.M)
+else:
+    s += "\n" + want + "\n"
+p.write_text(s)
+PY
+grep -E '^org\.gradle\.jvmargs' "$MOBILE/android/gradle.properties"
+
 echo "==> Applying the release signing config"
 # shellcheck disable=SC1091
 set -a; . "$CRED/keystore.properties"; set +a
