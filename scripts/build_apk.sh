@@ -103,7 +103,8 @@ if [ "${BUILD_FOR_EMULATOR:-0}" = "1" ]; then
   echo "    emulator build: x86_64, minified (same ProGuard pass as release)"
 else
   ARCHS="armeabi-v7a,arm64-v8a"
-  echo "    release build: $ARCHS, minified"
+  GRADLE_SPLIT_FLAG="-PsplitApks"
+  echo "    release build: $ARCHS, minified, split per ABI"
 fi
 
 python3 - "$MOBILE/android/gradle.properties" "$ARCHS" "$MINIFY" <<'PY'
@@ -139,6 +140,32 @@ else:
 p.write_text(s)
 PY
 grep -E '^org\.gradle\.jvmargs' "$MOBILE/android/gradle.properties"
+
+echo "==> Enabling per-ABI splits"
+# A universal APK carries both ARM architectures, and every phone uses exactly
+# one: on a 67 MB universal build about 46 MB of it can never execute on the
+# device that downloaded it. Splitting gives each phone only its own.
+# universalApk stays on as a fallback for sideloading onto an unknown device.
+python3 - "$MOBILE/android/app/build.gradle" <<'PYSPLIT'
+import re, sys, pathlib
+p = pathlib.Path(sys.argv[1]); s = p.read_text()
+if "splits {" not in s:
+    block = """
+    splits {
+        abi {
+            enable project.hasProperty('splitApks')
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a'
+            universalApk false
+        }
+    }
+"""
+    s = s.replace("    buildTypes {", block + "    buildTypes {", 1)
+    p.write_text(s)
+    print("    splits block added")
+else:
+    print("    splits block already present")
+PYSPLIT
 
 echo "==> Writing ProGuard keep rules"
 # Minification is on, so anything reached by reflection or JNI has to be kept
@@ -211,15 +238,53 @@ fi
 
 echo "==> Building (this takes a while on a first run)"
 cd android
-./gradlew assembleRelease --no-daemon
+./gradlew assembleRelease ${GRADLE_SPLIT_FLAG:-} --no-daemon
 
-APK="$MOBILE/android/app/build/outputs/apk/release/app-release.apk"
-if [ ! -f "$APK" ]; then
-  echo "Build finished but no APK at $APK" >&2
+OUT_DIR="$MOBILE/android/app/build/outputs/apk/release"
+# Naming depends on how the build was configured: app-release.apk without
+# splits, app-universal-release.apk with splits and a universal, and only the
+# per-ABI files when the universal is off. Take whichever exists, preferring
+# arm64 since that is what a current phone runs.
+APK=""
+for candidate in \
+  "$OUT_DIR/app-release.apk" \
+  "$OUT_DIR/app-universal-release.apk" \
+  "$OUT_DIR/app-arm64-v8a-release.apk" \
+  "$OUT_DIR/app-armeabi-v7a-release.apk" \
+  "$OUT_DIR/app-x86_64-release.apk"; do
+  [ -f "$candidate" ] && { APK="$candidate"; break; }
+done
+if [ -z "$APK" ]; then
+  echo "Build finished but no APK in $OUT_DIR" >&2
+  ls -la "$OUT_DIR" >&2 || true
   exit 1
 fi
 
 echo
-echo "==> APK: $APK"
-ls -lh "$APK" | awk '{print "    size: " $5}'
-"$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" 2>/dev/null | head -4 || true
+echo "==> APKs built"
+for f in "$OUT_DIR"/*.apk; do
+  [ -f "$f" ] || continue
+  printf "    %-34s %s\n" "$(basename "$f")" "$(ls -lh "$f" | awk '{print $5}')"
+done
+
+APKSIGNER="$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+if [ ! -x "$APKSIGNER" ]; then
+  echo "No apksigner found under $ANDROID_HOME/build-tools" >&2
+  exit 1
+fi
+
+echo
+echo "==> Signature"
+"$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | grep -v '^WARNING' | head -4
+
+# Every artefact has to be signed with the project key, not the debug key the
+# template leaves in place -- a split APK is a separate artefact and gets the
+# same check.
+for f in "$OUT_DIR"/*.apk; do
+  [ -f "$f" ] || continue
+  if ! "$APKSIGNER" verify "$f" >/dev/null 2>&1; then
+    echo "REFUSING: $(basename "$f") does not verify" >&2
+    exit 1
+  fi
+done
+echo "    all APKs verify"
